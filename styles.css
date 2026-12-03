@@ -143,16 +143,94 @@ ul {
   border-radius: var(--radius);
 }
 
-.host-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 2.25fr) minmax(15rem, 1fr);
-  gap: 1rem;
+.host-shell {
+  --gutter: clamp(.5rem, 1.25vw, 1rem);
+  max-width: none;
 }
 
-.host-side {
+.host-shell .topbar {
+  min-height: 3.25rem;
+  padding-block: .375rem;
+}
+
+.host-layout {
+  display: grid;
+  grid-template:
+    "heading heading" auto
+    "board tools" 1fr
+    "players players" auto / minmax(0, 1fr) minmax(12rem, 14rem);
+  min-height: calc(100svh - 3.25rem - var(--gutter));
+  gap: .75rem 1rem;
+  padding: clamp(.625rem, 1vw, 1rem);
+}
+
+.map-header {
+  grid-area: heading;
+}
+
+.host-tools {
+  grid-area: tools;
   display: grid;
   align-content: start;
   gap: 1rem;
+  min-width: 0;
+}
+
+.host-players {
+  grid-area: players;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-content: start;
+  gap: .5rem;
+}
+
+.host-player {
+  min-width: 0;
+  padding: .5rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+}
+
+.host-player h2 {
+  font-size: .9375rem;
+}
+
+.host-player h3 {
+  margin: .375rem 0 .1875rem;
+  color: inherit;
+  font-size: .75rem;
+}
+
+.host-player-resources {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .375rem;
+  margin: .1875rem 0 0;
+  font-size: .8125rem;
+}
+
+.host-player-resources strong {
+  font-size: .9375rem;
+}
+
+.host-action-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
+
+.host-action-cards li {
+  padding: .125rem .375rem;
+  border-radius: .25rem;
+  background: var(--tile);
+  font-size: .75rem;
+}
+
+.host-no-cards {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: .75rem;
 }
 
 .turn {
@@ -170,15 +248,15 @@ ul {
 }
 
 .map-viewport {
+  grid-area: board;
   display: grid;
   place-items: center;
   container-type: inline-size;
-  padding-block: 1.25rem;
 }
 
 .board {
   --tile-gap: clamp(2px, .7cqw, 5px);
-  --tile-width: min(calc((100cqw - 4 * var(--tile-gap)) / 5), max(3.125rem, 13svh), 6.25rem);
+  --tile-width: min(calc((100cqw - 4 * var(--tile-gap)) / 5), max(3.125rem, calc((100svh - 8.5rem - 4 * var(--tile-gap)) / 4.6188)));
   --tile-height: calc(var(--tile-width) * 1.1547);
 }
 
@@ -203,8 +281,8 @@ ul {
   white-space: nowrap;
 }
 
-.help-panel {
-  min-height: 10rem;
+.host-help {
+  min-height: 6rem;
 }
 
 .bank-decks {
@@ -225,7 +303,16 @@ ul {
   border-radius: .375rem;
   box-shadow: .1875rem .1875rem 0 var(--border);
   font-size: .75rem;
+  overflow-wrap: anywhere;
   text-align: center;
+}
+
+@media (min-width: 64rem) {
+  .host-layout {
+    grid-template:
+      "heading heading heading" auto
+      "players board tools" 1fr / minmax(10.5rem, 12vw) minmax(0, 1fr) minmax(12rem, 14vw);
+  }
 }
 
 .player-layout {
@@ -330,7 +417,20 @@ ul {
 
 @media (max-width: 43rem) {
   .host-layout {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template:
+      "heading" auto
+      "board" auto
+      "tools" auto
+      "players" auto / minmax(0, 1fr);
+  }
+
+  .host-tools {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .bank-decks {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.625rem), 1fr));
+    gap: .5rem;
   }
 }
 
