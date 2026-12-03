@@ -1,0 +1,380 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #25272a;
+  background: #e9ebed;
+  --surface: #f7f8f9;
+  --tile: #dce0e4;
+  --border: #c2c8ce;
+  --ink-secondary: #4b525a;
+  --radius: .75rem;
+  --gutter: clamp(.75rem, 3vw, 2rem);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+}
+
+a {
+  color: inherit;
+}
+
+a:focus-visible {
+  outline: 3px solid #285981;
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+h3 {
+  font-size: .8125rem;
+  color: var(--ink-secondary);
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+.home {
+  display: grid;
+  place-items: center;
+  padding: var(--gutter);
+}
+
+.role-picker {
+  width: min(100%, 38rem);
+}
+
+.role-picker h1 {
+  font-size: clamp(1.75rem, 6vw, 3rem);
+  margin-bottom: clamp(1rem, 4vw, 2rem);
+}
+
+.role-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .75rem;
+}
+
+.role-option {
+  display: grid;
+  align-content: center;
+  gap: .25rem;
+  min-height: 7rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.role-option:hover,
+.back-link:hover {
+  background: var(--tile);
+}
+
+.role-option strong {
+  font-size: 1.375rem;
+}
+
+.role-option span {
+  color: var(--ink-secondary);
+}
+
+.shell {
+  max-width: 77rem;
+  margin-inline: auto;
+  padding: 0 var(--gutter) var(--gutter);
+}
+
+.topbar,
+.map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+
+.topbar {
+  min-height: 4.5rem;
+  padding-block: .5rem;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.5rem;
+  border-radius: .5rem;
+  padding-inline: .5rem;
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.panel {
+  min-width: 0;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.host-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2.25fr) minmax(15rem, 1fr);
+  gap: 1rem;
+}
+
+.host-side {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.turn {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .875rem;
+}
+
+.turn-marker {
+  width: .875rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #365f99;
+}
+
+.map-viewport {
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  padding-block: 1.25rem;
+}
+
+.board {
+  --tile-gap: clamp(2px, .7cqw, 5px);
+  --tile-width: min(calc((100cqw - 4 * var(--tile-gap)) / 5), max(3.125rem, 13svh), 6.25rem);
+  --tile-height: calc(var(--tile-width) * 1.1547);
+}
+
+.board-row {
+  display: flex;
+  justify-content: center;
+  gap: var(--tile-gap);
+}
+
+.board-row + .board-row {
+  margin-top: calc(var(--tile-gap) - var(--tile-height) / 4);
+}
+
+.hex {
+  display: grid;
+  place-items: center;
+  width: var(--tile-width);
+  height: var(--tile-height);
+  background: var(--tile);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  font-size: clamp(.6875rem, 2.5cqw, .875rem);
+  white-space: nowrap;
+}
+
+.help-panel {
+  min-height: 10rem;
+}
+
+.bank-decks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: .75rem;
+  padding: 0 .1875rem .1875rem 0;
+}
+
+.bank-deck {
+  display: grid;
+  place-items: center;
+  min-height: 3.75rem;
+  padding: .25rem;
+  background: var(--tile);
+  border: 1px solid var(--border);
+  border-radius: .375rem;
+  box-shadow: .1875rem .1875rem 0 var(--border);
+  font-size: .75rem;
+  text-align: center;
+}
+
+.player-layout {
+  display: grid;
+  gap: .5rem;
+}
+
+.player-layout h2 {
+  margin-bottom: .5rem;
+}
+
+.resource-cards,
+.action-cards,
+.stock-list {
+  display: grid;
+  gap: .375rem;
+}
+
+.resource-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.5rem), 1fr));
+}
+
+.resource-cards li,
+.action-cards li,
+.stock-list div,
+.die {
+  display: grid;
+  place-items: center;
+  background: var(--tile);
+  border: 1px solid var(--border);
+  border-radius: .375rem;
+  text-align: center;
+}
+
+.resource-cards li {
+  align-content: center;
+  gap: .25rem;
+  min-height: 4.5rem;
+  padding: .25rem;
+  font-size: .75rem;
+}
+
+.resource-cards strong,
+.score-number {
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+.action-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.action-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.5rem), 1fr));
+  margin-top: .25rem;
+}
+
+.action-cards li,
+.stock-list div {
+  padding: .25rem;
+  font-size: .75rem;
+}
+
+.stock-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stock-list dt {
+  overflow-wrap: anywhere;
+}
+
+.stock-list dd {
+  font-weight: 700;
+}
+
+.dice {
+  display: flex;
+  gap: .5rem;
+}
+
+.die {
+  width: 2.5rem;
+  aspect-ratio: 1;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  padding: .25rem;
+}
+
+.pip {
+  width: .3125rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #33383d;
+}
+
+.top-left { grid-area: 1 / 1; }
+.top-right { grid-area: 1 / 3; }
+.center { grid-area: 2 / 2; }
+.bottom-left { grid-area: 3 / 1; }
+.bottom-right { grid-area: 3 / 3; }
+
+@media (max-width: 43rem) {
+  .host-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (orientation: landscape) and (min-width: 34rem) {
+  .player-layout {
+    grid-template:
+      "resources score" auto
+      "resources stock" auto
+      "actions dice" auto / minmax(0, 1.65fr) minmax(0, 1fr);
+  }
+
+  .player-resources {
+    grid-area: resources;
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+  .player-actions { grid-area: actions; }
+  .player-score { grid-area: score; }
+  .player-stock { grid-area: stock; }
+  .player-dice { grid-area: dice; }
+
+  .resource-cards {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 32rem) {
+  .player-shell .topbar {
+    min-height: 3rem;
+    padding-block: .25rem;
+  }
+
+  .player-layout .panel {
+    padding: .5rem;
+  }
+
+  .player-score {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+  }
+
+  .player-score h2 {
+    margin-bottom: 0;
+  }
+}

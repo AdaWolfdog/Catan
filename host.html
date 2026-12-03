@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hostitel – Herní stůl</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <h1>Hostitel</h1>
+      <a class="back-link" href="index.html"><span aria-hidden="true">←</span> Výběr režimu</a>
+    </header>
+    <main class="host-layout">
+      <section class="panel map-panel" aria-labelledby="map-title">
+        <header class="map-header">
+          <h2 id="map-title">Hrací plocha</h2>
+          <div class="turn">
+            <span class="turn-marker" aria-hidden="true"></span>
+            <span>Na tahu je <strong>Hráč 1</strong></span>
+          </div>
+        </header>
+        <div class="map-viewport">
+          <div class="board">
+            <div class="board-row">
+              <span class="hex">Pole 1</span>
+              <span class="hex">Pole 2</span>
+              <span class="hex">Pole 3</span>
+            </div>
+            <div class="board-row">
+              <span class="hex">Pole 4</span>
+              <span class="hex">Pole 5</span>
+              <span class="hex">Pole 6</span>
+              <span class="hex">Pole 7</span>
+            </div>
+            <div class="board-row">
+              <span class="hex">Pole 8</span>
+              <span class="hex">Pole 9</span>
+              <span class="hex">Pole 10</span>
+              <span class="hex">Pole 11</span>
+              <span class="hex">Pole 12</span>
+            </div>
+            <div class="board-row">
+              <span class="hex">Pole 13</span>
+              <span class="hex">Pole 14</span>
+              <span class="hex">Pole 15</span>
+              <span class="hex">Pole 16</span>
+            </div>
+            <div class="board-row">
+              <span class="hex">Pole 17</span>
+              <span class="hex">Pole 18</span>
+              <span class="hex">Pole 19</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="host-side">
+        <section class="panel help-panel" aria-labelledby="help-title">
+          <h2 id="help-title">Nápověda</h2>
+        </section>
+        <section class="panel" aria-labelledby="bank-title">
+          <h2 id="bank-title">Banka</h2>
+          <ul class="bank-decks">
+            <li class="bank-deck">Surovina 1</li>
+            <li class="bank-deck">Surovina 2</li>
+            <li class="bank-deck">Surovina 3</li>
+            <li class="bank-deck">Surovina 4</li>
+            <li class="bank-deck">Surovina 5</li>
+            <li class="bank-deck">Akční karty</li>
+          </ul>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
