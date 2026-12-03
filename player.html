@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hráč – Herní stůl</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="player.js" defer></script>
   <script type="module" src="room-ui.js"></script>
 </head>
 <body data-room-page="player">
   <div class="shell player-shell">
     <header class="topbar">
       <h1 id="room-player-title">Hráč</h1>
+      <p class="turn-indicator" id="player-turn" aria-live="polite" hidden></p>
       <a class="back-link" href="index.html" data-leave hidden><span aria-hidden="true">←</span> Výběr režimu</a>
     </header>
     <p id="room-error" class="room-status" role="alert"></p>
@@ -57,6 +57,8 @@
       <div class="player-controls" aria-label="Herní akce">
         <button type="button" id="open-trade">Obchodovat</button>
         <button type="button" id="open-build">Stavět</button>
+        <button type="button" id="play-card">Vyložit akční kartu</button>
+        <button type="button" id="end-turn">Ukončit tah</button>
       </div>
       <section class="panel player-stock" aria-labelledby="stock-title">
         <h2 id="stock-title">Zásoba staveb</h2>
@@ -67,8 +69,13 @@
         <strong class="score-number" id="score-number"></strong>
       </section>
     </main>
+    <section class="panel trade-inbox" id="trade-inbox" aria-labelledby="trades-title" hidden>
+      <h2 id="trades-title">Nabídky obchodu</h2>
+      <ul id="trade-list"></ul>
+    </section>
     <p id="player-status" class="player-status" role="status"></p>
   </div>
+  <output class="roll-flash" id="roll-flash" aria-live="polite" hidden></output>
   <dialog class="player-dialog" id="action-dialog" aria-labelledby="dialog-title">
     <form id="action-form">
       <h2 id="dialog-title"></h2>
@@ -84,6 +91,7 @@
         <legend>Co chceš získat?</legend>
         <div id="build-items" class="build-items"></div>
       </fieldset>
+      <p id="action-error" class="room-status" role="alert"></p>
       <div class="dialog-controls">
         <button type="button" id="cancel-action">Zrušit</button>
         <button type="submit" id="submit-action" disabled>Potvrdit</button>

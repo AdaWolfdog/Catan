@@ -11,4 +11,8 @@
 
 Na obrazovce hostitele klikni čtyřikrát na **Otevřít kartu hráče** a v každé kartě ulož jiné jméno. Ukázka sdílí stav mezi kartami stejného prohlížeče. Pokud se ke staré ukázce potřebuješ vrátit od začátku, na úvodní stránce klikni na **Obnovit ukázku**.
 
-Stavění a obchod zatím používají ukázkové zásoby na jednotlivých zařízeních.
+## Zkušební tah
+
+Hráči se střídají v pořadí připojení. Na začátku tahu hráč hodí dvěma kostkami a každý může náhodně dostat nula až dvě suroviny. Po hodu může aktivní hráč nabídnout směnu spoluhráči, stavět za vybrané suroviny nebo vyložit až dvě akční karty. Ukončením tahu předá hru dalšímu hráči a stáhne své nedokončené nabídky.
+
+Zásoby a výsledky akcí jsou společné pro všechny připojené obrazovky. Produkce z mapy, konkrétní ceny staveb, umístění staveb a účinky akčních karet zatím čekají na vlastní pravidla.

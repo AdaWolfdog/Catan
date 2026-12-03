@@ -18,6 +18,7 @@ const staticFiles = new Map([
   ['/room-ui.js', ['room-ui.js', 'text/javascript']],
   ['/room.js', ['room.js', 'text/javascript']],
   ['/board.js', ['board.js', 'text/javascript']],
+  ['/game.js', ['game.js', 'text/javascript']],
 ]);
 
 function signDeviceId(id) {

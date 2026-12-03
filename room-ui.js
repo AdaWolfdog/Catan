@@ -1,5 +1,5 @@
 import { generateBoard, terrainResources } from "./board.js";
-import { applyRoomAction, createRoom, roomView } from "./room.js";
+import { applyRoomAction, createRoom, roomView, startRound } from "./room.js";
 
 const storageKey = "herni-stul.room.v1";
 const deviceKey = "herni-stul.device";
@@ -16,6 +16,11 @@ let refreshing = false;
 let updateVersion = 0;
 let boardSignature;
 let playerKey;
+let playerUI;
+let flashRound;
+let lastSeenRoll = 0;
+const pendingFlashes = [];
+let flashTimeout;
 
 function browserClient() {
   const id = sessionStorage.getItem(deviceKey) ?? crypto.randomUUID();
@@ -28,8 +33,11 @@ function browserClient() {
     if (!saved) return createRoom();
 
     const room = JSON.parse(saved);
-    if (room.board.tiles.includes("Jezero") || room.board.ports.some((port) => !port.ratio)) {
-      room.board = generateBoard();
+    const oldBoard = room.board.tiles.includes("Jezero") || room.board.ports.some((port) => !port.ratio);
+    const oldRound = room.active && !room.game;
+    if (oldBoard) room.board = generateBoard();
+    if (oldRound) startRound(room);
+    if (oldBoard || oldRound) {
       localStorage.setItem(storageKey, JSON.stringify(room));
     }
     return room;
@@ -138,7 +146,7 @@ function renderHost() {
   byId("room-end").disabled = busy;
   byId("open-player-tab").hidden = state.active || !client.demo;
   byId("room-turn").hidden = !state.active;
-  byId("active-player").textContent = state.players[0] ?? "";
+  byId("active-player").textContent = state.players[state.game?.turn] ?? "";
 
   const named = state.players.filter(Boolean).length;
   details.textContent = state.active
@@ -147,9 +155,25 @@ function renderHost() {
 
   document.querySelectorAll(".host-player").forEach((player, index) => {
     const name = state.players[index];
+    const summary = state.game?.players[index];
     player.querySelector("h2").textContent = name || `Hráč ${index + 1}`;
-    player.querySelectorAll("h3, .host-player-resources, .host-action-cards, .host-no-cards")
-      .forEach((element) => { element.hidden = !state.active; });
+    const hand = player.querySelector(".host-player-resources");
+    const cards = player.querySelector(".host-action-cards");
+    hand.hidden = !summary;
+    player.querySelector("h3").hidden = !summary;
+    if (summary) {
+      hand.querySelector("strong").textContent = summary.resourceCount;
+      const currentCards = [...cards.children].map((item) => item.textContent);
+      if (currentCards.join("|") !== summary.playedCards.join("|")) {
+        cards.replaceChildren(...summary.playedCards.map((name) => {
+          const item = document.createElement("li");
+          item.textContent = name;
+          return item;
+        }));
+      }
+    }
+    cards.hidden = !summary?.playedCards.length;
+    player.querySelector(".host-no-cards").hidden = !summary || Boolean(summary.playedCards.length);
   });
   renderBoard(state.board);
 }
@@ -160,20 +184,60 @@ function renderPlayer() {
   byId("room-player-title").textContent = name || "Hráč";
   byId("room-lobby").hidden = state.active;
   byId("room-player").hidden = !state.active;
+  byId("player-turn").hidden = !state.active;
   byId("player-status").hidden = !state.active;
   if (document.activeElement !== nameField) nameField.value = name;
   details.textContent = name ? "Jméno je uložené. Počkej, až hostitel zahájí hru." : "";
   if (!state.active) {
     playerKey = undefined;
-    if (byId("action-dialog").open) byId("action-dialog").close();
+    playerUI.resetGame();
     return;
   }
 
-  const nextKey = JSON.stringify([state.slot, state.players, state.board]);
+  const nextKey = JSON.stringify([state.slot, state.players, state.game]);
   if (nextKey !== playerKey) {
     playerKey = nextKey;
-    document.dispatchEvent(new CustomEvent("room-player", { detail: state }));
+    playerUI.renderGame(state, change);
   }
+}
+
+function showNextFlash() {
+  const flash = byId("roll-flash");
+  const roll = pendingFlashes.shift();
+  flash.hidden = true;
+  if (!roll) return;
+  const total = roll.dice[0] + roll.dice[1];
+  flash.textContent = total;
+  flash.setAttribute("aria-label", `Padlo ${total}`);
+  // Restart the animation even when the previous result is still showing.
+  void flash.offsetWidth;
+  flash.hidden = false;
+  flashTimeout = window.setTimeout(() => {
+    flashTimeout = undefined;
+    showNextFlash();
+  }, 2300);
+}
+
+function renderRollFlash() {
+  const round = state.game?.round;
+  const firstView = round !== flashRound;
+  if (firstView) {
+    clearTimeout(flashTimeout);
+    flashTimeout = undefined;
+    pendingFlashes.length = 0;
+    byId("roll-flash").hidden = true;
+    flashRound = round;
+    lastSeenRoll = 0;
+  }
+  if (!state.game) return;
+
+  for (const roll of state.game.recentRolls) {
+    if (roll.turnNumber <= lastSeenRoll) continue;
+    lastSeenRoll = roll.turnNumber;
+    if (firstView && Math.abs(Date.now() - roll.at) > 6000) continue;
+    if (page === "host" || state.slot === roll.turn) pendingFlashes.push(roll);
+  }
+  if (flashTimeout === undefined && pendingFlashes.length) showNextFlash();
 }
 
 function pageForRole(role) {
@@ -201,18 +265,19 @@ function render() {
   leaveLink.hidden = state.active;
   if (page === "host") renderHost();
   else renderPlayer();
+  renderRollFlash();
 }
 
-async function change(action) {
+async function change(action, feedback = errorMessage) {
   if (busy) return false;
   busy = true;
   updateVersion += 1;
-  errorMessage.textContent = "";
+  feedback.textContent = "";
   try {
     state = await client.act(action);
     return true;
   } catch (error) {
-    errorMessage.textContent = error.message;
+    feedback.textContent = error.message;
     return false;
   } finally {
     busy = false;
@@ -240,6 +305,7 @@ async function refresh() {
 
 async function start() {
   try {
+    if (page === "player") playerUI = await import("./player.js");
     client = await roomClient();
     state = await client.get();
     if (page !== "choose" && state.role !== page && !state.active) {

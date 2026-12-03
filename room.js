@@ -1,4 +1,5 @@
 import { generateBoard } from "./board.js";
+import { applyGameAction, createGame, gameView } from "./game.js";
 
 const playerLimit = 4;
 const nameLimit = 24;
@@ -9,7 +10,15 @@ export function createRoom() {
     host: null,
     players: Array(playerLimit).fill(null),
     board: generateBoard(),
+    round: 0,
+    game: null,
   };
+}
+
+export function startRound(room) {
+  room.round = (room.round ?? 0) + 1;
+  room.game = createGame(room.round);
+  room.active = true;
 }
 
 function playerSlot(room, id) {
@@ -26,6 +35,7 @@ export function roomView(room, id) {
     players,
     ready: players.every(Boolean),
     board: room.board,
+    game: room.active && room.game ? gameView(room.game, slot) : null,
   };
 }
 
@@ -81,15 +91,17 @@ export function applyRoomAction(room, id, action) {
       if (!room.players.every((player) => player?.name)) {
         throw new Error("Hru lze zahájit, až všichni čtyři hráči zadají jméno.");
       }
-      room.active = true;
+      startRound(room);
       break;
     case "end":
       if (room.host !== id || !room.active) throw new Error("Probíhající hru může ukončit jen hostitel.");
       room.board = generateBoard();
       room.active = false;
+      room.game = null;
       break;
     default:
-      throw new Error("Neznámá akce.");
+      if (!room.active || !room.game) throw new Error("Hra ještě neprobíhá.");
+      applyGameAction(room.game, playerSlot(room, id), action);
   }
   return roomView(room, id);
 }

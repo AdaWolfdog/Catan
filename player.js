@@ -1,16 +1,4 @@
-const resources = ["Dřevo", "Cihla", "Vlna", "Obilí", "Kámen"];
-const buildings = [
-  { id: "road", name: "Cesta", label: "Cesty", count: 15 },
-  { id: "village", name: "Vesnice", label: "Vesnice", count: 5 },
-  { id: "city", name: "Město", label: "Města", count: 4 },
-];
-
-const samplePlayers = [
-  { hand: [3, 2, 1, 2, 1], points: 5, hiddenCards: 2, playedCards: ["Výprava"] },
-  { hand: [1, 0, 1, 0, 1], points: 2, hiddenCards: 1, playedCards: [] },
-  { hand: [2, 2, 0, 1, 2], points: 3, hiddenCards: 0, playedCards: ["Výprava", "Zásobování"] },
-  { hand: [0, 1, 0, 1, 0], points: 1, hiddenCards: 0, playedCards: [] },
-];
+import { buildings, resources } from "./game.js";
 
 const byId = (id) => document.getElementById(id);
 const dialog = byId("action-dialog");
@@ -24,12 +12,15 @@ const paymentCards = byId("payment-cards");
 const buildChoices = byId("build-choices");
 const submit = byId("submit-action");
 const status = byId("player-status");
+const actionError = byId("action-error");
+const cancel = byId("cancel-action");
 
-let players;
-let selectedPlayer;
-let openingRoll = true;
+let state;
+let change;
 let mode;
-let offer;
+let replyId;
+let tradeKey;
+let submitting = false;
 
 function buildingIcon(id) {
   return `<span class="building-shape building-${id}" aria-hidden="true"></span>`;
@@ -39,23 +30,101 @@ function cardList(cards) {
   return cards.length ? cards.map((name) => `<li>${name}</li>`).join("") : "<li>Žádné</li>";
 }
 
-function renderPlayer() {
-  const player = players[selectedPlayer];
-  byId("resource-cards").innerHTML = resources.map((name, index) => (
-    `<li><span>${name}</span><strong>${player.hand[index]}</strong></li>`
-  )).join("");
-  byId("face-down-cards").innerHTML = cardList(Array(player.hiddenCards).fill("Karta"));
-  byId("played-cards").innerHTML = cardList(player.playedCards);
-  byId("stock-list").innerHTML = buildings.map(({ id, label }) => (
-    `<div><dt>${buildingIcon(id)}${label}</dt><dd>${player.stock[id]}</dd></div>`
-  )).join("");
-  byId("score-number").textContent = player.points;
-  byId("player-dice").hidden = selectedPlayer !== 0 || !openingRoll;
+function describePayment(payment) {
+  return resources.flatMap((name, index) => (
+    payment[index] ? [`${payment[index]}× ${name}`] : []
+  )).join(", ");
 }
 
-function renderPayment(player, label) {
+function makeButton(label, action) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.addEventListener("click", action);
+  return button;
+}
+
+function renderTrades() {
+  const { trades } = state.game;
+  const key = JSON.stringify(trades);
+  byId("trade-inbox").hidden = trades.length === 0;
+  if (key === tradeKey) return;
+  tradeKey = key;
+
+  byId("trade-list").replaceChildren(...trades.map((trade) => {
+    const row = document.createElement("li");
+    const text = document.createElement("p");
+    const incoming = trade.to === state.slot;
+    text.textContent = incoming
+      ? `${state.players[trade.from]} nabízí ${describePayment(trade.payment)}.`
+      : `Nabízíš hráči ${state.players[trade.to]} ${describePayment(trade.payment)}.`;
+    row.append(text);
+    if (incoming) {
+      row.append(makeButton("Odpovědět", () => openAction("reply", trade)));
+    }
+    const label = incoming ? "Odmítnout" : "Stáhnout";
+    row.append(makeButton(label, () => sendAction("cancel-trade", { id: trade.id })));
+    return row;
+  }));
+}
+
+export function resetGame() {
+  state = undefined;
+  tradeKey = undefined;
+  byId("trade-inbox").hidden = true;
+  byId("trade-list").replaceChildren();
+  status.textContent = "";
+  if (dialog.open) dialog.close();
+}
+
+export function renderGame(next, applyChange) {
+  const previous = state?.game;
+  state = next;
+  change = applyChange;
+  const { game, slot } = state;
+  const { own, turn, roll, playsLeft } = game;
+  if (!previous || previous.round !== game.round) status.textContent = "";
+  if (dialog.open && (
+    previous?.round !== game.round || previous?.turnNumber !== game.turnNumber ||
+    (mode === "reply" && !game.trades.some(({ id }) => id === replyId))
+  )) {
+    dialog.close();
+  } else if (dialog.open && !submitting && !paymentField.hidden &&
+      previous?.own.hand.some((count, index) => count !== own.hand[index])) {
+    refreshPayment();
+  }
+
+  byId("resource-cards").innerHTML = resources.map((name, index) => (
+    `<li><span>${name}</span><strong>${own.hand[index]}</strong></li>`
+  )).join("");
+  byId("face-down-cards").innerHTML = cardList(Array(own.hiddenCards).fill("Karta"));
+  byId("played-cards").innerHTML = cardList(own.playedCards);
+  byId("stock-list").innerHTML = buildings.map(({ id, label }) => (
+    `<div><dt>${buildingIcon(id)}${label}</dt><dd>${own.stock[id]}</dd></div>`
+  )).join("");
+  byId("score-number").textContent = own.points;
+
+  const yours = turn === slot;
+  const canAct = yours && Boolean(roll);
+  byId("player-turn").textContent = yours ? "Jsi na tahu." : `Na tahu je ${state.players[turn]}.`;
+  byId("player-dice").hidden = !yours || Boolean(roll);
+  document.querySelector(".player-controls").hidden = !canAct;
+  const play = byId("play-card");
+  play.disabled = !playsLeft || !own.hiddenCards;
+  play.textContent = `Vyložit akční kartu (${Math.min(playsLeft, own.hiddenCards)})`;
+  renderTrades();
+
+  const trade = game.lastTrade;
+  if (trade && (previous?.round !== game.round || previous?.lastTrade?.id !== trade.id)) {
+    const counterpart = trade.from === slot ? trade.to : trade.from;
+    status.textContent = `Výměna s hráčem ${state.players[counterpart]} dokončena.`;
+  }
+}
+
+function renderPayment(label) {
   paymentField.hidden = false;
   byId("payment-label").textContent = label;
+  const player = state.game.own;
   paymentCards.innerHTML = resources.flatMap((name, index) => (
     Array.from({ length: player.hand[index] }, (_, card) => (
       `<label class="payment-card">
@@ -66,6 +135,30 @@ function renderPayment(player, label) {
   )).join("") || "<p>Hráč nemá žádné suroviny.</p>";
 }
 
+function selectedPayment() {
+  const payment = resources.map(() => 0);
+  for (const card of paymentCards.querySelectorAll("input:checked")) {
+    payment[Number(card.value)] += 1;
+  }
+  return payment;
+}
+
+function refreshPayment() {
+  const remaining = selectedPayment();
+  const refocus = paymentCards.contains(document.activeElement);
+  renderPayment(byId("payment-label").textContent);
+  for (const card of paymentCards.querySelectorAll("input")) {
+    const index = Number(card.value);
+    if (remaining[index] > 0) {
+      card.checked = true;
+      remaining[index] -= 1;
+    }
+  }
+  if (refocus) paymentCards.querySelector("input")?.focus();
+  if (remaining.some(Boolean)) actionError.textContent = "Zásoby se změnily. Zkontroluj výběr surovin.";
+  updateSubmit();
+}
+
 function updateSubmit() {
   const hasPayment = Boolean(paymentCards.querySelector("input:checked"));
   buildChoices.disabled = mode !== "build" || !hasPayment;
@@ -73,125 +166,112 @@ function updateSubmit() {
   submit.disabled = !hasPayment || (mode === "build" && (!item || item.disabled));
 }
 
-function openAction(nextMode) {
+function openAction(nextMode, trade) {
+  if (submitting) return;
   mode = nextMode;
-  offer = undefined;
-  title.textContent = mode === "build" ? "Stavět" : "Obchodovat";
+  replyId = trade?.id;
+  actionError.textContent = "";
   partnerField.hidden = mode !== "trade";
-  tradeSummary.hidden = true;
+  tradeSummary.hidden = mode !== "reply";
   paymentField.hidden = true;
   paymentCards.replaceChildren();
   buildChoices.hidden = mode !== "build";
-  submit.textContent = mode === "build" ? "Potvrdit" : "Odeslat nabídku";
 
-  const player = players[selectedPlayer];
+  const { own } = state.game;
   if (mode === "build") {
-    renderPayment(player, "Které suroviny chceš utratit?");
+    title.textContent = "Stavět";
+    submit.textContent = "Potvrdit";
+    renderPayment("Které suroviny chceš utratit?");
     byId("build-items").innerHTML = [
       ...buildings.map(({ id, name }) => (
         `<label>
-          <input type="radio" name="building" value="${id}" ${player.stock[id] === 0 ? "disabled" : ""}>
-          ${buildingIcon(id)}<span>${name} (${player.stock[id]})</span>
+          <input type="radio" name="building" value="${id}" ${own.stock[id] === 0 ? "disabled" : ""}>
+          ${buildingIcon(id)}<span>${name} (${own.stock[id]})</span>
         </label>`
       )),
       '<label><input type="radio" name="building" value="action"><span>Akční karta</span></label>',
     ].join("");
-  } else {
+  } else if (mode === "trade") {
+    title.textContent = "Obchodovat";
+    submit.textContent = "Odeslat nabídku";
     partner.replaceChildren(new Option("Vyber hráče", ""));
-    players.forEach(({ name }, index) => {
-      if (index !== selectedPlayer) partner.add(new Option(name, index));
+    state.players.forEach((name, index) => {
+      if (index !== state.slot) partner.add(new Option(name, index));
     });
+  } else {
+    title.textContent = "Odpovědět na nabídku";
+    submit.textContent = "Odeslat a vyměnit";
+    tradeSummary.textContent = `${state.players[trade.from]} nabízí ${describePayment(trade.payment)}.`;
+    renderPayment("Které suroviny nabízíš na oplátku?");
   }
 
   updateSubmit();
   dialog.showModal();
-  (mode === "build" ? paymentCards.querySelector("input") : partner)?.focus();
+  (mode === "trade" ? partner : paymentCards.querySelector("input"))?.focus();
 }
 
-function finishAction(message) {
-  renderPlayer();
-  dialog.close();
-  status.textContent = message;
+async function sendAction(type, data = {}, feedback) {
+  const { round, turnNumber } = state.game;
+  return change({ type, round, turnNumber, ...data }, feedback);
 }
 
-document.addEventListener("room-player", ({ detail }) => {
-  selectedPlayer = detail.slot;
-  openingRoll = true;
-  players = samplePlayers.map((player, index) => ({
-    ...player,
-    hand: [...player.hand],
-    name: detail.players[index],
-    stock: Object.fromEntries(buildings.map(({ id, count }) => [id, count])),
-  }));
-  status.textContent = "Stavění a obchod jsou zatím ukázka na tomto zařízení.";
-  renderPlayer();
+byId("roll-dice").addEventListener("click", async () => {
+  if (await sendAction("roll")) {
+    const total = state.game.roll.dice.reduce((sum, die) => sum + die, 0);
+    status.textContent = `Padlo ${total}. Suroviny byly rozdány.`;
+    byId("open-trade").focus();
+  }
 });
-
-byId("roll-dice").addEventListener("click", () => {
-  const first = 1 + Math.floor(Math.random() * 6);
-  const second = 1 + Math.floor(Math.random() * 6);
-  openingRoll = false;
-  renderPlayer();
-  status.textContent = `Padlo ${first} a ${second} (celkem ${first + second}).`;
-  byId("open-trade").focus();
+byId("end-turn").addEventListener("click", async () => {
+  if (await sendAction("pass")) status.textContent = `Tah převzal hráč ${state.players[state.game.turn]}.`;
 });
-
+byId("play-card").addEventListener("click", async () => {
+  if (await sendAction("play-card")) status.textContent = "Akční karta je vyložená.";
+});
 byId("open-build").addEventListener("click", () => openAction("build"));
 byId("open-trade").addEventListener("click", () => openAction("trade"));
-byId("cancel-action").addEventListener("click", () => dialog.close());
+cancel.addEventListener("click", () => dialog.close());
+dialog.addEventListener("cancel", (event) => {
+  if (submitting) event.preventDefault();
+});
 
 form.addEventListener("change", (event) => {
   if (event.target === partner) {
     paymentCards.replaceChildren();
     paymentField.hidden = true;
-    if (partner.value !== "") {
-      renderPayment(players[selectedPlayer], "Které suroviny nabízíš?");
-    }
+    if (partner.value !== "") renderPayment("Které suroviny nabízíš?");
   }
   updateSubmit();
 });
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (submit.disabled) return;
+  if (submit.disabled || submitting) return;
 
   const data = new FormData(form);
-  const payment = resources.map(() => 0);
-  for (const card of data.getAll("payment")) payment[Number(card)] += 1;
-  const sender = players[selectedPlayer];
+  const payment = selectedPayment();
 
-  if (mode === "build") {
-    const item = data.get("building");
-    sender.hand = sender.hand.map((count, index) => count - payment[index]);
-    if (item === "action") {
-      sender.hiddenCards += 1;
-      finishAction("Akční karta přidána mezi zakryté karty.");
+  submitting = true;
+  submit.disabled = true;
+  cancel.disabled = true;
+  try {
+    let success;
+    if (mode === "build") {
+      const item = data.get("building");
+      success = await sendAction("build", { item, payment }, actionError);
+      if (success) status.textContent = item === "action"
+        ? "Přibyla jedna zakrytá akční karta."
+        : "Stavba byla odečtena ze zásoby.";
+    } else if (mode === "trade") {
+      success = await sendAction("offer-trade", { to: Number(partner.value), payment }, actionError);
+      if (success) status.textContent = "Nabídka byla odeslaná.";
     } else {
-      sender.stock[item] -= 1;
-      finishAction("Stavba potvrzena a odečtena ze zásoby.");
+      success = await sendAction("accept-trade", { id: replyId, payment }, actionError);
     }
-    return;
-  }
-
-  if (mode === "trade") {
-    mode = "reply";
-    offer = { recipient: players[Number(partner.value)], payment };
-    title.textContent = `${offer.recipient.name} odpovídá na nabídku`;
-    partnerField.hidden = true;
-    tradeSummary.hidden = false;
-    const offeredCards = resources.flatMap((name, index) => (
-      payment[index] ? [`${payment[index]}× ${name}`] : []
-    ));
-    tradeSummary.textContent = `${sender.name} nabízí ${offeredCards.join(", ")}.`;
-    renderPayment(offer.recipient, "Které suroviny nabízíš na oplátku?");
-    submit.textContent = "Odeslat a vyměnit";
+    if (success && dialog.open) dialog.close();
+  } finally {
+    submitting = false;
+    cancel.disabled = false;
     updateSubmit();
-    paymentCards.querySelector("input")?.focus();
-    return;
   }
-
-  const recipient = offer.recipient;
-  sender.hand = sender.hand.map((count, index) => count - offer.payment[index] + payment[index]);
-  recipient.hand = recipient.hand.map((count, index) => count - payment[index] + offer.payment[index]);
-  finishAction(`Výměna dokončena. ${sender.name} a ${recipient.name.toLowerCase()} dostali nové suroviny.`);
 });
