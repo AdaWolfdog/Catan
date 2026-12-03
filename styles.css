@@ -15,6 +15,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   min-height: 100svh;
@@ -101,6 +105,38 @@ ul {
 
 .role-option span {
   color: var(--ink-secondary);
+}
+
+.room-status {
+  margin: .5rem 0;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+
+.room-status:empty {
+  display: none;
+}
+
+#room-error {
+  color: #861d1d;
+}
+
+.room-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  margin-top: .75rem;
+}
+
+.room-name input {
+  width: min(100%, 14rem);
+}
+
+.room-controls a {
+  display: block;
+  margin-top: .5rem;
+  font-size: .875rem;
 }
 
 .shell {
@@ -193,6 +229,7 @@ ul {
 
 .host-player h2 {
   font-size: .9375rem;
+  overflow-wrap: anywhere;
 }
 
 .host-player h3 {
@@ -256,7 +293,7 @@ ul {
 
 .board {
   --tile-gap: clamp(2px, .7cqw, 5px);
-  --tile-width: min(calc((100cqw - 4 * var(--tile-gap)) / 5), max(3.125rem, calc((100svh - 8.5rem - 4 * var(--tile-gap)) / 4.6188)));
+  --tile-width: min(calc((100cqw - 1.5rem - 4 * var(--tile-gap)) / 5), max(3.125rem, calc((100svh - 9rem - 4 * var(--tile-gap)) / 4.6188)));
   --tile-height: calc(var(--tile-width) * 1.1547);
 }
 
@@ -270,15 +307,40 @@ ul {
   margin-top: calc(var(--tile-gap) - var(--tile-height) / 4);
 }
 
+.hex-cell {
+  position: relative;
+}
+
 .hex {
   display: grid;
-  place-items: center;
+  place-content: center;
   width: var(--tile-width);
   height: var(--tile-height);
   background: var(--tile);
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   font-size: clamp(.6875rem, 2.5cqw, .875rem);
+  text-align: center;
   white-space: nowrap;
+}
+
+.tile-resource {
+  color: var(--ink-secondary);
+  font-size: .6875rem;
+}
+
+.map-port {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: clamp(1.05rem, 4cqw, 1.625rem);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--ink-secondary);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: .6875rem;
+  font-weight: 700;
 }
 
 .host-help {
@@ -418,13 +480,9 @@ ul {
 
 .center { grid-area: 2 / 2; }
 
-.demo-player {
-  display: flex;
-  align-items: center;
-  gap: .375rem;
-  font-size: .875rem;
-}
-
+.room-reset,
+.room-controls button,
+.room-name input,
 .player-shell button,
 .player-shell select,
 .player-dialog button,
@@ -438,15 +496,24 @@ ul {
   font: inherit;
 }
 
+.room-reset,
+.room-controls button:not(:disabled),
 .player-shell button:not(:disabled),
 .player-dialog button:not(:disabled) {
   cursor: pointer;
 }
 
-.player-shell button:focus-visible,
+.room-reset:focus-visible,
+.room-controls button:focus-visible,
+.player-shell :is(button, input):focus-visible,
 .player-dialog :is(button, select):focus-visible {
   outline: 3px solid #285981;
   outline-offset: 2px;
+}
+
+.room-reset {
+  margin-top: .75rem;
+  font-size: .875rem;
 }
 
 .player-controls {

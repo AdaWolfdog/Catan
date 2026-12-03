@@ -5,19 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hostitel – Herní stůl</title>
   <link rel="stylesheet" href="styles.css">
+  <script type="module" src="room-ui.js"></script>
 </head>
-<body>
+<body data-room-page="host">
   <div class="shell host-shell">
     <header class="topbar">
       <h1>Hostitel</h1>
-      <a class="back-link" href="index.html"><span aria-hidden="true">←</span> Výběr režimu</a>
+      <a class="back-link" href="index.html" data-leave hidden><span aria-hidden="true">←</span> Výběr režimu</a>
     </header>
-    <main class="panel host-layout" aria-labelledby="map-title">
+    <p id="room-error" class="room-status" role="alert"></p>
+    <main class="panel host-layout" id="room-host" aria-labelledby="map-title" hidden>
       <header class="map-header">
         <h2 id="map-title">Hrací plocha</h2>
-        <div class="turn">
+        <div class="turn" id="room-turn" hidden>
           <span class="turn-marker" aria-hidden="true"></span>
-          <span>Na tahu je <strong>Hráč 1</strong></span>
+          <span>Na tahu je <strong id="active-player"></strong></span>
         </div>
       </header>
       <div class="map-viewport">
@@ -54,6 +56,13 @@
         </div>
       </div>
       <div class="host-tools">
+        <section class="room-controls" aria-labelledby="room-heading">
+          <h2 id="room-heading">Hra</h2>
+          <p id="room-details" class="room-status" role="status"></p>
+          <button type="button" id="room-start" disabled>Zahájit hru</button>
+          <button type="button" id="room-end" hidden>Ukončit hru</button>
+          <a id="open-player-tab" href="player.html" target="_blank" rel="noopener" hidden>Otevřít kartu hráče</a>
+        </section>
         <section class="host-help" aria-labelledby="help-title">
           <h2 id="help-title">Nápověda</h2>
         </section>

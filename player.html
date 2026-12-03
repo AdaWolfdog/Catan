@@ -6,22 +6,25 @@
   <title>Hráč – Herní stůl</title>
   <link rel="stylesheet" href="styles.css">
   <script src="player.js" defer></script>
+  <script type="module" src="room-ui.js"></script>
 </head>
-<body>
+<body data-room-page="player">
   <div class="shell player-shell">
     <header class="topbar">
-      <h1>Hráč</h1>
-      <label class="demo-player">Zkušební hráč
-        <select id="demo-player">
-          <option value="0">Hráč 1</option>
-          <option value="1">Hráč 2</option>
-          <option value="2">Hráč 3</option>
-          <option value="3">Hráč 4</option>
-        </select>
-      </label>
-      <a class="back-link" href="index.html"><span aria-hidden="true">←</span> Výběr režimu</a>
+      <h1 id="room-player-title">Hráč</h1>
+      <a class="back-link" href="index.html" data-leave hidden><span aria-hidden="true">←</span> Výběr režimu</a>
     </header>
-    <main class="player-layout">
+    <p id="room-error" class="room-status" role="alert"></p>
+    <section class="panel" id="room-lobby" aria-labelledby="name-title" hidden>
+      <h2 id="name-title">Připojení ke hře</h2>
+      <form class="room-name" id="player-name-form">
+        <label for="player-name">Jméno hráče</label>
+        <input id="player-name" name="name" required maxlength="24" autocomplete="off">
+        <button type="submit">Uložit jméno</button>
+      </form>
+      <p id="room-details" class="room-status" role="status"></p>
+    </section>
+    <main class="player-layout" id="room-player" hidden>
       <section class="panel player-resources" aria-labelledby="resources-title">
         <h2 id="resources-title">Moje suroviny</h2>
         <ul class="resource-cards" id="resource-cards"></ul>

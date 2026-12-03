@@ -5,19 +5,14 @@ const buildings = [
   { id: "city", name: "Město", label: "Města", count: 4 },
 ];
 
-const players = [
+const samplePlayers = [
   { hand: [3, 2, 1, 2, 1], points: 5, hiddenCards: 2, playedCards: ["Výprava"] },
   { hand: [1, 0, 1, 0, 1], points: 2, hiddenCards: 1, playedCards: [] },
   { hand: [2, 2, 0, 1, 2], points: 3, hiddenCards: 0, playedCards: ["Výprava", "Zásobování"] },
   { hand: [0, 1, 0, 1, 0], points: 1, hiddenCards: 0, playedCards: [] },
-].map((player, index) => ({
-  ...player,
-  name: `Hráč ${index + 1}`,
-  stock: Object.fromEntries(buildings.map(({ id, count }) => [id, count])),
-}));
+];
 
 const byId = (id) => document.getElementById(id);
-const demoPlayer = byId("demo-player");
 const dialog = byId("action-dialog");
 const form = byId("action-form");
 const title = byId("dialog-title");
@@ -30,7 +25,8 @@ const buildChoices = byId("build-choices");
 const submit = byId("submit-action");
 const status = byId("player-status");
 
-let selectedPlayer = 0;
+let players;
+let selectedPlayer;
 let openingRoll = true;
 let mode;
 let offer;
@@ -118,9 +114,16 @@ function finishAction(message) {
   status.textContent = message;
 }
 
-demoPlayer.addEventListener("change", () => {
-  selectedPlayer = Number(demoPlayer.value);
-  status.textContent = "";
+document.addEventListener("room-player", ({ detail }) => {
+  selectedPlayer = detail.slot;
+  openingRoll = true;
+  players = samplePlayers.map((player, index) => ({
+    ...player,
+    hand: [...player.hand],
+    name: detail.players[index],
+    stock: Object.fromEntries(buildings.map(({ id, count }) => [id, count])),
+  }));
+  status.textContent = "Stavění a obchod jsou zatím ukázka na tomto zařízení.";
   renderPlayer();
 });
 
@@ -192,5 +195,3 @@ form.addEventListener("submit", (event) => {
   recipient.hand = recipient.hand.map((count, index) => count - payment[index] + offer.payment[index]);
   finishAction(`Výměna dokončena. ${sender.name} a ${recipient.name.toLowerCase()} dostali nové suroviny.`);
 });
-
-renderPlayer();

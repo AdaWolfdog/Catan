@@ -5,11 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Výběr režimu – Herní stůl</title>
   <link rel="stylesheet" href="styles.css">
+  <script type="module" src="room-ui.js"></script>
 </head>
-<body class="home">
+<body class="home" data-room-page="choose">
   <main class="role-picker">
     <h1>Vyber režim</h1>
-    <div class="role-options">
+    <p id="room-details" class="room-status"></p>
+    <p id="room-error" class="room-status" role="alert"></p>
+    <div class="role-options" id="room-choices" hidden>
       <a class="role-option" href="host.html">
         <strong>Hostovat</strong>
         <span>Společná hrací plocha</span>
@@ -19,6 +22,7 @@
         <span>Vlastní karty a kostky</span>
       </a>
     </div>
+    <button class="room-reset" id="room-reset" type="button" hidden>Obnovit ukázku</button>
   </main>
 </body>
 </html>
