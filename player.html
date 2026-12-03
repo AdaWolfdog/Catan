@@ -5,72 +5,87 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hráč – Herní stůl</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="player.js" defer></script>
 </head>
 <body>
   <div class="shell player-shell">
     <header class="topbar">
       <h1>Hráč</h1>
+      <label class="demo-player">Zkušební hráč
+        <select id="demo-player">
+          <option value="0">Hráč 1</option>
+          <option value="1">Hráč 2</option>
+          <option value="2">Hráč 3</option>
+          <option value="3">Hráč 4</option>
+        </select>
+      </label>
       <a class="back-link" href="index.html"><span aria-hidden="true">←</span> Výběr režimu</a>
     </header>
     <main class="player-layout">
       <section class="panel player-resources" aria-labelledby="resources-title">
         <h2 id="resources-title">Moje suroviny</h2>
-        <ul class="resource-cards">
-          <li><span>Surovina 1</span><strong>3</strong></li>
-          <li><span>Surovina 2</span><strong>2</strong></li>
-          <li><span>Surovina 3</span><strong>1</strong></li>
-          <li><span>Surovina 4</span><strong>2</strong></li>
-          <li><span>Surovina 5</span><strong>1</strong></li>
-        </ul>
+        <ul class="resource-cards" id="resource-cards"></ul>
       </section>
       <section class="panel player-actions" aria-labelledby="actions-title">
         <h2 id="actions-title">Akční karty</h2>
         <div class="action-groups">
           <div>
             <h3>Zakryté</h3>
-            <ul class="action-cards">
-              <li>Karta</li>
-              <li>Karta</li>
-            </ul>
+            <ul class="action-cards" id="face-down-cards"></ul>
           </div>
           <div>
             <h3>Vyložené</h3>
-            <ul class="action-cards">
-              <li>Výprava</li>
-            </ul>
+            <ul class="action-cards" id="played-cards"></ul>
           </div>
         </div>
+      </section>
+      <section class="panel player-dice" id="player-dice" aria-labelledby="dice-title" hidden>
+        <h2 id="dice-title">Kostky</h2>
+        <div class="dice">
+          <div class="die" role="img" aria-label="První šestistěnná kostka">
+            <span class="pip center"></span>
+          </div>
+          <div class="die" role="img" aria-label="Druhá šestistěnná kostka">
+            <span class="pip center"></span>
+          </div>
+          <button type="button" id="roll-dice">Hodit kostkami</button>
+        </div>
+      </section>
+      <div class="player-controls" aria-label="Herní akce">
+        <button type="button" id="open-trade">Obchodovat</button>
+        <button type="button" id="open-build">Stavět</button>
+      </div>
+      <section class="panel player-stock" aria-labelledby="stock-title">
+        <h2 id="stock-title">Zásoba staveb</h2>
+        <dl class="stock-list" id="stock-list"></dl>
       </section>
       <section class="panel player-score" aria-labelledby="score-title">
         <h2 id="score-title">Body</h2>
-        <strong class="score-number">5</strong>
-      </section>
-      <section class="panel player-stock" aria-labelledby="stock-title">
-        <h2 id="stock-title">Zásoba staveb</h2>
-        <dl class="stock-list">
-          <div><dt>Stezky</dt><dd>8</dd></div>
-          <div><dt>Přístřešky</dt><dd>3</dd></div>
-          <div><dt>Věže</dt><dd>2</dd></div>
-        </dl>
-      </section>
-      <section class="panel player-dice" aria-labelledby="dice-title">
-        <h2 id="dice-title">Kostky</h2>
-        <div class="dice">
-          <div class="die" role="img" aria-label="První kostka ukazuje 3">
-            <span class="pip top-left"></span>
-            <span class="pip center"></span>
-            <span class="pip bottom-right"></span>
-          </div>
-          <div class="die" role="img" aria-label="Druhá kostka ukazuje 5">
-            <span class="pip top-left"></span>
-            <span class="pip top-right"></span>
-            <span class="pip center"></span>
-            <span class="pip bottom-left"></span>
-            <span class="pip bottom-right"></span>
-          </div>
-        </div>
+        <strong class="score-number" id="score-number"></strong>
       </section>
     </main>
+    <p id="player-status" class="player-status" role="status"></p>
   </div>
+  <dialog class="player-dialog" id="action-dialog" aria-labelledby="dialog-title">
+    <form id="action-form">
+      <h2 id="dialog-title"></h2>
+      <p id="trade-summary" hidden></p>
+      <label id="trade-partner-field" hidden>Spoluhráč
+        <select id="trade-partner"></select>
+      </label>
+      <fieldset id="payment-field" hidden>
+        <legend id="payment-label"></legend>
+        <div id="payment-cards" class="payment-cards"></div>
+      </fieldset>
+      <fieldset id="build-choices" hidden>
+        <legend>Co chceš získat?</legend>
+        <div id="build-items" class="build-items"></div>
+      </fieldset>
+      <div class="dialog-controls">
+        <button type="button" id="cancel-action">Zrušit</button>
+        <button type="submit" id="submit-action" disabled>Potvrdit</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

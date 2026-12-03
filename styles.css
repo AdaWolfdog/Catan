@@ -296,7 +296,8 @@ ul {
 .bank-deck {
   display: grid;
   place-items: center;
-  min-height: 3.75rem;
+  aspect-ratio: 1;
+  min-height: 0;
   padding: .25rem;
   background: var(--tile);
   border: 1px solid var(--border);
@@ -332,7 +333,7 @@ ul {
 }
 
 .resource-cards {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.5rem), 1fr));
+  grid-template-columns: repeat(5, minmax(0, 5.25rem));
 }
 
 .resource-cards li,
@@ -349,10 +350,11 @@ ul {
 
 .resource-cards li {
   align-content: center;
-  gap: .25rem;
-  min-height: 4.5rem;
-  padding: .25rem;
+  aspect-ratio: 1;
+  gap: .125rem;
+  padding: .125rem;
   font-size: .75rem;
+  overflow-wrap: anywhere;
 }
 
 .resource-cards strong,
@@ -383,6 +385,9 @@ ul {
 }
 
 .stock-list dt {
+  display: grid;
+  justify-items: center;
+  gap: .25rem;
   overflow-wrap: anywhere;
 }
 
@@ -392,6 +397,8 @@ ul {
 
 .dice {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: .5rem;
 }
 
@@ -409,11 +416,179 @@ ul {
   background: #33383d;
 }
 
-.top-left { grid-area: 1 / 1; }
-.top-right { grid-area: 1 / 3; }
 .center { grid-area: 2 / 2; }
-.bottom-left { grid-area: 3 / 1; }
-.bottom-right { grid-area: 3 / 3; }
+
+.demo-player {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  font-size: .875rem;
+}
+
+.player-shell button,
+.player-shell select,
+.player-dialog button,
+.player-dialog select {
+  min-height: 2.5rem;
+  padding: .375rem .625rem;
+  border: 1px solid var(--border);
+  border-radius: .375rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.player-shell button:not(:disabled),
+.player-dialog button:not(:disabled) {
+  cursor: pointer;
+}
+
+.player-shell button:focus-visible,
+.player-dialog :is(button, select):focus-visible {
+  outline: 3px solid #285981;
+  outline-offset: 2px;
+}
+
+.player-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: .5rem;
+}
+
+.building-shape {
+  display: inline-flex;
+  flex: none;
+  align-items: end;
+  justify-content: center;
+  width: 2rem;
+  height: 1.25rem;
+}
+
+.building-shape::before,
+.building-city::after {
+  content: "";
+  background: #666d75;
+}
+
+.building-road::before {
+  width: 1.875rem;
+  height: .3125rem;
+  align-self: center;
+}
+
+.building-village::before,
+.building-city::after {
+  width: .875rem;
+  height: .875rem;
+}
+
+.building-city::before {
+  width: .75rem;
+  height: 1.25rem;
+}
+
+.player-status {
+  font-size: .875rem;
+}
+
+.player-status:empty {
+  margin: 0;
+}
+
+.player-dialog {
+  width: min(32rem, calc(100% - 1rem));
+  max-height: calc(100dvh - 1rem);
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+}
+
+.player-dialog::backdrop {
+  background: rgb(37 39 42 / 45%);
+}
+
+.player-dialog form {
+  display: grid;
+  gap: .625rem;
+}
+
+.player-dialog h2 {
+  font-size: 1.25rem;
+}
+
+.player-dialog p {
+  margin: 0;
+}
+
+.player-dialog fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: .5rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+}
+
+.payment-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.125rem, 3.625rem));
+  gap: .375rem;
+}
+
+.payment-cards p {
+  grid-column: 1 / -1;
+}
+
+.payment-card {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: .375rem;
+  background: var(--tile);
+  font-size: .75rem;
+  cursor: pointer;
+}
+
+.payment-card:has(input:checked) {
+  outline: 2px solid #285981;
+  outline-offset: -2px;
+}
+
+.build-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: .25rem;
+}
+
+.build-items label {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  min-height: 2.25rem;
+  font-size: .8125rem;
+}
+
+.dialog-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: .5rem;
+}
+
+.dialog-controls button[type="submit"]:not(:disabled) {
+  border-color: #666d75;
+  background: var(--tile);
+  font-weight: 600;
+}
+
+.dialog-controls button:disabled {
+  color: var(--ink-secondary);
+  opacity: .7;
+}
 
 @media (max-width: 43rem) {
   .host-layout {
@@ -429,7 +604,6 @@ ul {
   }
 
   .bank-decks {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.625rem), 1fr));
     gap: .5rem;
   }
 }
@@ -437,24 +611,25 @@ ul {
 @media (orientation: landscape) and (min-width: 34rem) {
   .player-layout {
     grid-template:
-      "resources score" auto
-      "resources stock" auto
-      "actions dice" auto / minmax(0, 1.65fr) minmax(0, 1fr);
+      "resources dice" auto
+      "resources controls" auto
+      "actions stock" auto
+      "actions score" auto / minmax(0, 1.4fr) minmax(0, 1fr);
   }
 
-  .player-resources {
-    grid-area: resources;
-    display: grid;
-    grid-template-rows: auto 1fr;
+  .player-layout:has(.player-dice[hidden]) {
+    grid-template:
+      "resources controls" auto
+      "resources stock" auto
+      "actions score" auto / minmax(0, 1.4fr) minmax(0, 1fr);
   }
+
+  .player-resources { grid-area: resources; }
   .player-actions { grid-area: actions; }
   .player-score { grid-area: score; }
   .player-stock { grid-area: stock; }
   .player-dice { grid-area: dice; }
-
-  .resource-cards {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
+  .player-controls { grid-area: controls; }
 }
 
 @media (orientation: landscape) and (max-height: 32rem) {
@@ -464,7 +639,16 @@ ul {
   }
 
   .player-layout .panel {
-    padding: .5rem;
+    padding: .375rem;
+  }
+
+  .player-layout {
+    row-gap: .25rem;
+  }
+
+  .player-layout h2 {
+    margin-bottom: .25rem;
+    font-size: .9375rem;
   }
 
   .player-score {
@@ -476,5 +660,37 @@ ul {
 
   .player-score h2 {
     margin-bottom: 0;
+  }
+
+  .stock-list dt {
+    gap: .125rem;
+  }
+
+  .dice {
+    gap: .25rem;
+  }
+
+  .dice .die {
+    width: 2rem;
+  }
+
+  .dice button {
+    font-size: .875rem;
+  }
+
+  .player-dialog {
+    width: min(40rem, calc(100% - 1rem));
+    padding: .75rem;
+  }
+
+  .payment-cards {
+    grid-template-columns: repeat(auto-fill, 3rem);
+  }
+
+  .dialog-controls {
+    position: sticky;
+    bottom: -.75rem;
+    padding-block: .25rem;
+    background: var(--surface);
   }
 }
