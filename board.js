@@ -24,8 +24,55 @@ const perimeter = neighbors.flatMap((edges, tile) => edges.flatMap((neighbor, ed
 })).sort((first, second) => first.angle - second.angle);
 
 const terrainCounts = [
-  ['Les', 4], ['Pastvina', 4], ['Pole', 3], ['Důl', 3], ['Hory', 3], ['Jezero', 1],
+  ['Les', 4], ['Pastvina', 4], ['Pole', 4], ['Důl', 3], ['Hory', 3],
 ];
+
+export const terrainResources = Object.freeze({
+  Les: 'Dřevo', Pastvina: 'Vlna', Pole: 'Obilí', Důl: 'Cihla', Hory: 'Kámen',
+});
+
+function shuffle(items, random) {
+  for (let index = items.length - 1; index > 0; index--) {
+    const swap = Math.floor(random() * (index + 1));
+    [items[index], items[swap]] = [items[swap], items[index]];
+  }
+  return items;
+}
+
+function assignPortResources(ports, tiles, random) {
+  const resources = shuffle(Object.values(terrainResources), random);
+  const candidates = shuffle(ports.map(({ tile, edge }, index) => {
+    const touchingTiles = [tile, neighbors[tile][(edge + 5) % 6], neighbors[tile][(edge + 1) % 6]];
+    const touchingResources = new Set(touchingTiles.map(index => terrainResources[tiles[index]]));
+    return { index, touchingResources };
+  }), random);
+  const assignments = Array(ports.length).fill(null);
+
+  function assign(resourceIndex, allowedMatches) {
+    if (resourceIndex === resources.length) return true;
+
+    const resource = resources[resourceIndex];
+    for (const { index, touchingResources } of candidates) {
+      const matches = Number(touchingResources.has(resource));
+      if (assignments[index] !== null || matches > allowedMatches) continue;
+
+      assignments[index] = resource;
+      if (assign(resourceIndex + 1, allowedMatches - matches)) return true;
+      assignments[index] = null;
+    }
+    return false;
+  }
+
+  // Increase the match allowance only when no assignment fits the current limit.
+  for (let allowedMatches = 0; allowedMatches <= resources.length; allowedMatches++) {
+    if (assign(0, allowedMatches)) break;
+  }
+
+  return ports.map((port, index) => {
+    const resource = assignments[index];
+    return { ...port, resource, ratio: resource === null ? '3:1' : '2:1' };
+  });
+}
 
 export function generateBoard(random = Math.random) {
   const tiles = Array(positions.length).fill(null);
@@ -67,11 +114,7 @@ export function generateBoard(random = Math.random) {
   if (!placeTerrain()) throw new Error('No board fits the terrain counts.');
 
   // The perimeter has 30 edges, so nine ports need six gaps of three and three of four.
-  const gaps = [4, 4, 4, 3, 3, 3, 3, 3, 3];
-  for (let index = gaps.length - 1; index > 0; index--) {
-    const swap = Math.floor(random() * (index + 1));
-    [gaps[index], gaps[swap]] = [gaps[swap], gaps[index]];
-  }
+  const gaps = shuffle([4, 4, 4, 3, 3, 3, 3, 3, 3], random);
 
   let position = Math.floor(random() * perimeter.length);
   const ports = gaps.map(gap => {
@@ -80,5 +123,5 @@ export function generateBoard(random = Math.random) {
     return { tile, edge };
   });
 
-  return { tiles, ports };
+  return { tiles, ports: assignPortResources(ports, tiles, random) };
 }

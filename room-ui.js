@@ -1,3 +1,4 @@
+import { generateBoard, terrainResources } from "./board.js";
 import { applyRoomAction, createRoom, roomView } from "./room.js";
 
 const storageKey = "herni-stul.room.v1";
@@ -19,28 +20,35 @@ let playerKey;
 function browserClient() {
   const id = sessionStorage.getItem(deviceKey) ?? crypto.randomUUID();
   sessionStorage.setItem(deviceKey, id);
+  const withRoomLock = (operation) => (
+    navigator.locks ? navigator.locks.request(storageKey, operation) : operation()
+  );
   const readRoom = () => {
     const saved = localStorage.getItem(storageKey);
-    return saved ? JSON.parse(saved) : createRoom();
+    if (!saved) return createRoom();
+
+    const room = JSON.parse(saved);
+    if (room.board.tiles.includes("Jezero") || room.board.ports.some((port) => !port.ratio)) {
+      room.board = generateBoard();
+      localStorage.setItem(storageKey, JSON.stringify(room));
+    }
+    return room;
   };
   return {
     demo: true,
     async get() {
-      return roomView(readRoom(), id);
+      return withRoomLock(() => roomView(readRoom(), id));
     },
     async act(action) {
-      const update = () => {
+      return withRoomLock(() => {
         const room = readRoom();
         const view = applyRoomAction(room, id, action);
         localStorage.setItem(storageKey, JSON.stringify(room));
         return view;
-      };
-      return navigator.locks ? navigator.locks.request(storageKey, update) : update();
+      });
     },
     async reset() {
-      const clearRoom = () => localStorage.setItem(storageKey, JSON.stringify(createRoom()));
-      if (navigator.locks) await navigator.locks.request(storageKey, clearRoom);
-      else clearRoom();
+      await withRoomLock(() => localStorage.setItem(storageKey, JSON.stringify(createRoom())));
     },
   };
 }
@@ -73,10 +81,7 @@ async function roomClient() {
   };
 }
 
-const terrainResources = {
-  Les: "Dřevo", Pastvina: "Vlna", Pole: "Obilí", Důl: "Cihla", Hory: "Kámen",
-};
-const edgePositions = [[79, 10], [105, 50], [79, 90], [21, 90], [-5, 50], [21, 10]];
+const edgePositions = [[83, 1], [126, 50], [83, 99], [17, 99], [-26, 50], [17, 1]];
 
 function renderBoard(board) {
   const signature = JSON.stringify(board);
@@ -106,11 +111,16 @@ function renderBoard(board) {
     return cell;
   });
 
-  board.ports.forEach(({ tile, edge }, index) => {
+  board.ports.forEach(({ tile, edge, resource, ratio }) => {
     const port = document.createElement("span");
     port.className = "map-port";
-    port.textContent = index + 1;
-    port.title = `Výměnné místo ${index + 1}`;
+    port.dataset.edge = edge;
+    const name = document.createElement("span");
+    name.textContent = resource ?? "Obecné";
+    const rate = document.createElement("strong");
+    rate.textContent = ratio;
+    port.append(name, rate);
+    port.title = `Výměnné místo ${name.textContent} ${ratio}`;
     port.setAttribute("role", "img");
     port.setAttribute("aria-label", port.title);
     const [x, y] = edgePositions[edge];
