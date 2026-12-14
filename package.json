@@ -2,6 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node room-server.mjs"
+    "start": "node room-server.mjs",
+    "test": "node --test"
   }
 }

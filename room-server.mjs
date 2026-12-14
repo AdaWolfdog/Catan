@@ -11,6 +11,7 @@ const maxBodyBytes = 16 * 1024;
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
+  ['/rules.html', ['rules.html', 'text/html']],
   ['/host.html', ['host.html', 'text/html']],
   ['/player.html', ['player.html', 'text/html']],
   ['/styles.css', ['styles.css', 'text/css']],
@@ -19,6 +20,8 @@ const staticFiles = new Map([
   ['/room.js', ['room.js', 'text/javascript']],
   ['/board.js', ['board.js', 'text/javascript']],
   ['/game.js', ['game.js', 'text/javascript']],
+  ['/map-view.js', ['map-view.js', 'text/javascript']],
+  ['/scoring.js', ['scoring.js', 'text/javascript']],
 ]);
 
 function signDeviceId(id) {

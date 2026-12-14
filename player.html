@@ -15,6 +15,7 @@
       <a class="back-link" href="index.html" data-leave hidden><span aria-hidden="true">←</span> Výběr režimu</a>
     </header>
     <p id="room-error" class="room-status" role="alert"></p>
+    <p id="player-status" class="room-status" role="status"></p>
     <section class="panel" id="room-lobby" aria-labelledby="name-title" hidden>
       <h2 id="name-title">Připojení ke hře</h2>
       <form class="room-name" id="player-name-form">
@@ -24,7 +25,38 @@
       </form>
       <p id="room-details" class="room-status" role="status"></p>
     </section>
+    <section class="panel trade-inbox" id="trade-inbox" aria-labelledby="trades-title" hidden>
+      <h2 id="trades-title">Nabídky obchodu</h2>
+      <ul id="trade-list"></ul>
+    </section>
     <main class="player-layout" id="room-player" hidden>
+      <section class="panel player-dice" id="player-dice" aria-labelledby="dice-title" hidden>
+        <h2 id="dice-title">Kostky</h2>
+        <div id="player-roll" class="dice-result" aria-live="polite"></div>
+        <button type="button" id="roll-dice">Hodit dvěma kostkami</button>
+      </section>
+      <div class="player-controls" aria-label="Herní akce">
+        <button type="button" id="open-trade">Obchodovat</button>
+        <button type="button" id="open-bank">Směnit s bankou</button>
+        <button type="button" id="discard" hidden>Odložit suroviny</button>
+        <button type="button" id="request-evaluation" hidden>Požádat o vyhodnocení</button>
+        <button type="button" id="end-turn">Ukončit tah</button>
+      </div>
+      <section class="panel player-map" aria-labelledby="player-map-title">
+        <header class="player-map-header">
+          <h2 id="player-map-title">Mapa ostrova</h2>
+          <a href="rules.html" target="_blank" rel="noopener">Pravidla</a>
+        </header>
+        <p id="build-status" class="player-map-status" role="status"></p>
+        <div class="build-toolbar" id="build-toolbar" hidden></div>
+        <div class="island-map" id="player-map" role="group" aria-label="Mapa ostrova"></div>
+        <form class="site-form" id="site-form" hidden>
+          <label for="site-select">Vyber místo</label>
+          <select id="site-select" required></select>
+          <button type="submit" id="confirm-site">Postavit</button>
+          <button type="button" id="cancel-build">Zrušit výběr</button>
+        </form>
+      </section>
       <section class="panel player-resources" aria-labelledby="resources-title">
         <h2 id="resources-title">Moje suroviny</h2>
         <ul class="resource-cards" id="resource-cards"></ul>
@@ -33,8 +65,9 @@
         <h2 id="actions-title">Akční karty</h2>
         <div class="action-groups">
           <div>
-            <h3>Zakryté</h3>
+            <h3>V ruce</h3>
             <ul class="action-cards" id="face-down-cards"></ul>
+            <button type="button" id="buy-card" hidden>Koupit akční kartu</button>
           </div>
           <div>
             <h3>Vyložené</h3>
@@ -42,24 +75,6 @@
           </div>
         </div>
       </section>
-      <section class="panel player-dice" id="player-dice" aria-labelledby="dice-title" hidden>
-        <h2 id="dice-title">Kostky</h2>
-        <div class="dice">
-          <div class="die" role="img" aria-label="První šestistěnná kostka">
-            <span class="pip center"></span>
-          </div>
-          <div class="die" role="img" aria-label="Druhá šestistěnná kostka">
-            <span class="pip center"></span>
-          </div>
-          <button type="button" id="roll-dice">Hodit kostkami</button>
-        </div>
-      </section>
-      <div class="player-controls" aria-label="Herní akce">
-        <button type="button" id="open-trade">Obchodovat</button>
-        <button type="button" id="open-build">Stavět</button>
-        <button type="button" id="play-card">Vyložit akční kartu</button>
-        <button type="button" id="end-turn">Ukončit tah</button>
-      </div>
       <section class="panel player-stock" aria-labelledby="stock-title">
         <h2 id="stock-title">Zásoba staveb</h2>
         <dl class="stock-list" id="stock-list"></dl>
@@ -67,30 +82,15 @@
       <section class="panel player-score" aria-labelledby="score-title">
         <h2 id="score-title">Body</h2>
         <strong class="score-number" id="score-number"></strong>
+        <ul class="score-breakdown" id="score-breakdown" aria-label="Celkové body a odhalené bodové karty" hidden></ul>
       </section>
     </main>
-    <section class="panel trade-inbox" id="trade-inbox" aria-labelledby="trades-title" hidden>
-      <h2 id="trades-title">Nabídky obchodu</h2>
-      <ul id="trade-list"></ul>
-    </section>
-    <p id="player-status" class="player-status" role="status"></p>
   </div>
   <output class="roll-flash" id="roll-flash" aria-live="polite" hidden></output>
   <dialog class="player-dialog" id="action-dialog" aria-labelledby="dialog-title">
     <form id="action-form">
       <h2 id="dialog-title"></h2>
-      <p id="trade-summary" hidden></p>
-      <label id="trade-partner-field" hidden>Spoluhráč
-        <select id="trade-partner"></select>
-      </label>
-      <fieldset id="payment-field" hidden>
-        <legend id="payment-label"></legend>
-        <div id="payment-cards" class="payment-cards"></div>
-      </fieldset>
-      <fieldset id="build-choices" hidden>
-        <legend>Co chceš získat?</legend>
-        <div id="build-items" class="build-items"></div>
-      </fieldset>
+      <div id="action-fields" class="action-fields"></div>
       <p id="action-error" class="room-status" role="alert"></p>
       <div class="dialog-controls">
         <button type="button" id="cancel-action">Zrušit</button>

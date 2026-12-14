@@ -19,65 +19,46 @@
         <h2 id="map-title">Hrací plocha</h2>
         <div class="turn" id="room-turn" hidden>
           <span class="turn-marker" aria-hidden="true"></span>
-          <span>Na tahu je <strong id="active-player"></strong></span>
+          <strong id="active-player"></strong>
         </div>
       </header>
+      <div id="host-roll" class="dice-result" aria-live="polite"></div>
       <div class="map-viewport">
-        <div class="board">
-          <div class="board-row">
-            <span class="hex">Pole 1</span>
-            <span class="hex">Pole 2</span>
-            <span class="hex">Pole 3</span>
-          </div>
-          <div class="board-row">
-            <span class="hex">Pole 4</span>
-            <span class="hex">Pole 5</span>
-            <span class="hex">Pole 6</span>
-            <span class="hex">Pole 7</span>
-          </div>
-          <div class="board-row">
-            <span class="hex">Pole 8</span>
-            <span class="hex">Pole 9</span>
-            <span class="hex">Pole 10</span>
-            <span class="hex">Pole 11</span>
-            <span class="hex">Pole 12</span>
-          </div>
-          <div class="board-row">
-            <span class="hex">Pole 13</span>
-            <span class="hex">Pole 14</span>
-            <span class="hex">Pole 15</span>
-            <span class="hex">Pole 16</span>
-          </div>
-          <div class="board-row">
-            <span class="hex">Pole 17</span>
-            <span class="hex">Pole 18</span>
-            <span class="hex">Pole 19</span>
-          </div>
-        </div>
+        <div class="island-map" id="host-map" role="group" aria-label="Mapa ostrova"></div>
       </div>
       <div class="host-tools">
         <section class="room-controls" aria-labelledby="room-heading">
           <h2 id="room-heading">Hra</h2>
           <p id="room-details" class="room-status" role="status"></p>
-          <button type="button" id="room-start" disabled>Zahájit hru</button>
+          <button type="button" id="room-start" disabled>Vygenerovat mapu</button>
+          <button type="button" id="regenerate-map" hidden>Přegenerovat mapu</button>
+          <button type="button" id="approve-map" hidden>Schválit mapu a zahájit hru</button>
+          <button type="button" id="room-evaluate" hidden>Vyhodnotit hru</button>
+          <button type="button" id="room-dismiss-evaluation" hidden>Pokračovat bez vyhodnocení</button>
+          <div id="tie-controls" hidden>
+            <button type="button" id="tie-continue">Pokračovat ve hře</button>
+            <button type="button" id="tie-finish">Ukončit remízou</button>
+          </div>
           <button type="button" id="room-end" hidden>Ukončit hru</button>
           <a id="open-player-tab" href="player.html" target="_blank" rel="noopener" hidden>Otevřít kartu hráče</a>
         </section>
         <section class="host-help" aria-labelledby="help-title">
-          <h2 id="help-title">Nápověda</h2>
+          <h2 id="help-title">Pravidla</h2>
+          <a href="rules.html" target="_blank" rel="noopener">Jak hrát</a>
         </section>
         <section class="host-bank" aria-labelledby="bank-title">
           <h2 id="bank-title">Banka</h2>
-          <ul class="bank-decks">
+          <ul class="bank-decks" id="host-bank">
             <li class="bank-deck">Dřevo</li>
             <li class="bank-deck">Cihla</li>
             <li class="bank-deck">Vlna</li>
             <li class="bank-deck">Obilí</li>
             <li class="bank-deck">Kámen</li>
-            <li class="bank-deck">Akční karty</li>
+            <li class="bank-deck">Akční karty <strong id="deck-count"></strong></li>
           </ul>
         </section>
       </div>
+      <p id="host-order" class="room-status"></p>
       <ul class="host-players" aria-label="Přehled hráčů">
         <li class="host-player">
           <h2>Hráč 1</h2>

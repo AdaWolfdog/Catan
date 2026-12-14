@@ -2,17 +2,18 @@
 
 ## Hra na jedné Wi-Fi
 
-1. Na hostitelském počítači otevři složku projektu a spusť `npm start`. K tomu stačí mít nainstalovaný Node.js.
-2. V terminálu se objeví adresa pro zařízení ve stejné síti. Otevři ji na hostitelském i na všech čtyřech hráčských zařízeních.
-3. Na prvním zařízení zvol **Hostovat**. Na čtyřech hráčských zařízeních zvol **Hrát** a ulož různá jména.
-4. Na hostiteli klikni na **Zahájit hru**. Hostitel ji může později ukončit. Ukončením se vygeneruje mapa pro další hru. Vypnutím serveru se seznam hráčů a rozehraná hra vymažou.
+1. Na hostitelském počítači otevři složku projektu a spusť `npm start` s Node.js 22 nebo novějším. Hra nemá žádné balíčky k instalaci.
+2. V terminálu najdi vypsanou síťovou adresu. Otevři ji na hostitelském zařízení a na třech nebo čtyřech dalších zařízeních připojených ke stejné Wi-Fi.
+3. Na prvním zařízení zvol **Hostovat**. Ostatní zvolí **Hrát** a uloží různá jména. Hostitel může vygenerovat a schválit náhled mapy, jakmile se připojí alespoň tři pojmenovaní hráči.
+4. Všichni si hodí o pořadí a rozmístí první dvě vesnice a cesty. Další průběh popisuje [stránka pravidel](rules.html).
+
+Po obnovení stránky se zařízení vrátí do své role a rozehrané hry. Vypnutí serveru vymaže aktuální místnost.
 
 ## Ukázka na GitHub Pages
 
-Na obrazovce hostitele klikni čtyřikrát na **Otevřít kartu hráče** a v každé kartě ulož jiné jméno. Ukázka sdílí stav mezi kartami stejného prohlížeče. Pokud se ke staré ukázce potřebuješ vrátit od začátku, na úvodní stránce klikni na **Obnovit ukázku**.
+Na obrazovce hostitele použij **Otevřít kartu hráče** třikrát nebo čtyřikrát. V každé kartě ulož jiné jméno. Ukázka sdílí stav mezi kartami stejného prohlížeče. Tlačítko **Obnovit ukázku** je na úvodní stránce.
 
-## Zkušební tah
+## Ověření
 
-Hráči se střídají v pořadí připojení. Na začátku tahu hráč hodí dvěma kostkami a každý může náhodně dostat nula až dvě suroviny. Po hodu může aktivní hráč nabídnout směnu spoluhráči, stavět za vybrané suroviny nebo vyložit až dvě akční karty. Ukončením tahu předá hru dalšímu hráči a stáhne své nedokončené nabídky.
-
-Zásoby a výsledky akcí jsou společné pro všechny připojené obrazovky. Produkce z mapy, konkrétní ceny staveb, umístění staveb a účinky akčních karet zatím čekají na vlastní pravidla.
+- `npm test` spustí automatické kontroly pravidel, místnosti a celé partie.
+- `python3 testing/lan-browser.py` provede zkoušku hostitele a čtyř nezávislých hráčských relací v Chromium. Vyžaduje Python Playwright a Chromium. Cestu k prohlížeči lze nastavit proměnnou `CHROMIUM_PATH`.
