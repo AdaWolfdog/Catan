@@ -76,6 +76,16 @@ ul {
   margin-bottom: clamp(1rem, 4vw, 2rem);
 }
 
+.lan-instructions ol {
+  margin-bottom: 0;
+  padding-inline-start: 1.4rem;
+  overflow-wrap: anywhere;
+}
+
+.lan-instructions li + li {
+  margin-top: .75rem;
+}
+
 .role-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
@@ -421,7 +431,7 @@ ul {
 
 .center { grid-area: 2 / 2; }
 
-.room-reset,
+.room-retry,
 .room-controls button,
 .room-name input,
 .player-shell button,
@@ -437,14 +447,14 @@ ul {
   font: inherit;
 }
 
-.room-reset,
+.room-retry:not(:disabled),
 .room-controls button:not(:disabled),
 .player-shell button:not(:disabled),
 .player-dialog button:not(:disabled) {
   cursor: pointer;
 }
 
-.room-reset:focus-visible,
+.room-retry:focus-visible,
 .room-controls button:focus-visible,
 .player-shell :is(button, input):focus-visible,
 .player-dialog :is(button, select):focus-visible {
@@ -452,7 +462,7 @@ ul {
   outline-offset: 2px;
 }
 
-.room-reset {
+.room-retry {
   margin-top: .75rem;
   font-size: .875rem;
 }

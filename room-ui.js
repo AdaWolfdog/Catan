@@ -1,15 +1,15 @@
-import { applyRoomAction, createRoom, roomView } from "./room.js";
 import { gameRolls, playerColors, renderDice, renderMap } from "./map-view.js";
 
-const storageKey = "herni-stul.room.v1";
-const deviceKey = "herni-stul.device";
 const page = document.body.dataset.roomPage;
 const byId = (id) => document.getElementById(id);
 const details = byId("room-details");
 const errorMessage = byId("room-error");
 const leaveLink = document.querySelector("[data-leave]");
+const retryButton = byId("room-retry");
+const roomUrl = new URL("api/room", location.href);
 
-let client;
+class RoomConnectionError extends Error {}
+
 let state;
 let busy = false;
 let refreshing = false;
@@ -27,71 +27,64 @@ function snapshotKey(value) {
   return JSON.stringify(value, (key, entry) => key === "serverTime" ? undefined : entry);
 }
 
-function browserClient() {
-  const id = sessionStorage.getItem(deviceKey) ?? (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16)).join("-"));
-  sessionStorage.setItem(deviceKey, id);
-  const withRoomLock = (operation) => (
-    navigator.locks ? navigator.locks.request(storageKey, operation) : operation()
-  );
-  const readRoom = () => {
-    const saved = localStorage.getItem(storageKey);
-    if (!saved) return createRoom();
-
-    const room = JSON.parse(saved);
-    if (!room.stage) {
-      const fresh = createRoom();
-      fresh.host = room.host;
-      fresh.players = room.players;
-      localStorage.setItem(storageKey, JSON.stringify(fresh));
-      return fresh;
-    }
-    return room;
-  };
-  return {
-    demo: true,
-    async get() {
-      return withRoomLock(() => roomView(readRoom(), id));
-    },
-    async act(action) {
-      return withRoomLock(() => {
-        const room = readRoom();
-        const view = applyRoomAction(room, id, action);
-        localStorage.setItem(storageKey, JSON.stringify(room));
-        return view;
-      });
-    },
-    async reset() {
-      await withRoomLock(() => localStorage.setItem(storageKey, JSON.stringify(createRoom())));
-    },
-  };
-}
-
-async function roomClient() {
-  if (location.hostname.endsWith(".github.io")) return browserClient();
-
-  const url = new URL("api/room", location.href);
-  const probe = await fetch(url, { cache: "no-store" });
-  if (probe.status === 404 || (probe.ok && !probe.headers.get("content-type")?.includes("application/json"))) return browserClient();
-  if (!probe.ok) throw new Error("Herní server není dostupný.");
-
-  return {
-    demo: false,
-    async get() {
-      const response = await fetch(url, { cache: "no-store" });
-      if (!response.ok) throw new Error("Herní server není dostupný.");
-      return response.json();
-    },
-    async act(action) {
-      const response = await fetch(url, {
+async function requestRoom(action) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 5000);
+  let response;
+  let snapshot;
+  try {
+    response = await fetch(roomUrl, {
+      cache: "no-store",
+      signal: controller.signal,
+      ...(action ? {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(action),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      return result;
-    },
-  };
+      } : {}),
+    });
+    const mediaType = response.headers.get("content-type")?.split(";")[0].trim();
+    if (mediaType !== "application/json") throw new RoomConnectionError();
+    snapshot = await response.json();
+  } catch {
+    throw new RoomConnectionError();
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (!response.ok) {
+    if (action && response.status === 409 && typeof snapshot?.error === "string") {
+      throw new Error(snapshot.error);
+    }
+    throw new RoomConnectionError();
+  }
+  if (!["lobby", "preview", "game"].includes(snapshot?.stage) ||
+      ![null, "host", "player"].includes(snapshot.role) ||
+      !Array.isArray(snapshot.players) || !snapshot.board ||
+      (snapshot.stage === "game" && !snapshot.game)) {
+    throw new RoomConnectionError();
+  }
+  return snapshot;
+}
+
+function showConnectionError() {
+  connectionLost = true;
+  errorMessage.textContent = "Herní server není dostupný. Ověř připojení k Wi-Fi a použij stejnou síťovou adresu z terminálu jako hostitel.";
+  retryButton.hidden = false;
+  if (page === "choose") {
+    byId("entry-title").textContent = "Herní stůl";
+    details.textContent = "";
+    byId("lan-instructions").hidden = false;
+    byId("room-choices").hidden = true;
+  } else if (page === "host") {
+    byId("room-host").hidden = true;
+  } else {
+    document.querySelector("dialog[open]")?.close();
+    byId("room-lobby").hidden = true;
+    byId("room-player").hidden = true;
+    byId("trade-inbox").hidden = true;
+    byId("player-turn").hidden = true;
+    byId("player-status").hidden = true;
+  }
 }
 
 function toggle(id, shown, enabled = true) {
@@ -115,7 +108,6 @@ function renderHost() {
   toggle("room-evaluate", Boolean(ev?.available));
   toggle("room-dismiss-evaluation", Boolean(ev?.available));
   byId("tie-controls").hidden = !tie;
-  byId("open-player-tab").hidden = stage !== "lobby" || !client.demo;
   byId("room-turn").hidden = !game;
   byId("active-player").textContent = initiative ? "Hody o pořadí" :
     finished ? "Hra skončila" : tie ? "Remíza" :
@@ -187,7 +179,9 @@ function renderPlayer() {
   byId("player-turn").hidden = !state.game;
   byId("player-status").hidden = !state.game;
   if (document.activeElement !== nameField) nameField.value = name;
-  details.textContent = state.stage === "preview" ? "Hostitel připravuje mapu." : name ? "Jméno je uložené. Počkej, až hostitel zahájí hru." : "";
+  details.textContent = state.stage === "preview"
+    ? "Hostitel připravuje mapu. Po schválení se objeví kostky."
+    : name ? "Jméno je uložené. Počkej, až hostitel zahájí hru." : "";
   if (!state.game) {
     playerKey = undefined;
     playerUI.resetGame();
@@ -250,11 +244,12 @@ function render() {
       location.replace(pageForRole(state.role));
       return;
     }
+    byId("entry-title").textContent = "Vyber režim";
+    byId("lan-instructions").hidden = true;
     byId("room-choices").hidden = state.stage !== "lobby";
-    byId("room-reset").hidden = !client.demo;
     details.textContent = state.stage !== "lobby"
       ? "Místa jsou uzamčená. Připojit se bude možné v předsálí."
-      : client.demo ? "Ukázku můžeš vyzkoušet v několika kartách tohoto prohlížeče." : "";
+      : "Na jednom zařízení vyber Hostovat. Ostatní hráči otevřou stejnou adresu a vyberou Hrát.";
     return;
   }
 
@@ -269,65 +264,71 @@ function render() {
 }
 
 async function change(action, feedback = errorMessage) {
-  if (busy) return false;
+  if (!state || connectionLost || busy) return false;
   busy = true;
   updateVersion += 1;
   feedback.textContent = "";
   try {
     const round = state.game?.round;
-    state = await client.act(round === undefined ? action : { round, ...action });
+    state = await requestRoom(round === undefined ? action : { round, ...action });
     return true;
   } catch (error) {
-    feedback.textContent = error.message;
+    if (error instanceof RoomConnectionError) showConnectionError();
+    else feedback.textContent = error.message;
     return false;
   } finally {
     busy = false;
-    render();
+    if (!connectionLost) render();
   }
 }
 
-async function refresh() {
-  if (busy || refreshing) return;
+async function refresh(join = false) {
+  if (busy || refreshing || (!state && !join)) return;
   refreshing = true;
+  retryButton.disabled = true;
   const version = updateVersion;
   try {
-    const snapshot = await client.get();
-    if (busy || version !== updateVersion) return;
-    const changed = snapshotKey(snapshot) !== snapshotKey(state);
-    state = snapshot;
-    if (connectionLost) {
-      connectionLost = false;
-      errorMessage.textContent = "";
+    let snapshot = await requestRoom();
+    if (join && page === "player") playerUI ??= await import("./player.js");
+    if (join && page !== "choose" && snapshot.role !== page && snapshot.stage === "lobby") {
+      snapshot = await requestRoom({ type: "role", role: page });
     }
-    if (changed) render();
-  } catch {
-    if (!busy && version === updateVersion) {
-      connectionLost = true;
-      errorMessage.textContent = "Spojení se přerušilo. Čekám na obnovení.";
+    if (busy || version !== updateVersion) return;
+    const changed = !state || snapshotKey(snapshot) !== snapshotKey(state);
+    state = snapshot;
+    if (join || connectionLost) {
+      connectionLost = false;
+      retryButton.hidden = true;
+      errorMessage.textContent = "";
+      playerKey = undefined;
+      render();
+    } else if (changed) {
+      render();
+    }
+  } catch (error) {
+    if (busy || version !== updateVersion) return;
+    if (error instanceof RoomConnectionError) showConnectionError();
+    else {
+      errorMessage.textContent = error.message;
+      if (leaveLink) leaveLink.hidden = false;
     }
   } finally {
     refreshing = false;
+    retryButton.disabled = false;
   }
 }
 
-async function start() {
-  try {
-    if (page === "player") playerUI = await import("./player.js");
-    client = await roomClient();
-    state = await client.get();
-    if (page !== "choose" && state.role !== page && state.stage === "lobby") {
-      state = await client.act({ type: "role", role: page });
-    }
-  } catch (error) {
-    errorMessage.textContent = error.message;
-    if (leaveLink) leaveLink.hidden = false;
+function start() {
+  if (location.hostname.endsWith(".github.io")) {
+    if (page !== "choose") location.replace(pageForRole(null));
     return;
   }
 
-  render();
-  leaveLink?.addEventListener("click", async (event) => {
+  retryButton.addEventListener("click", () => refresh(!state));
+  leaveLink?.addEventListener("click", (event) => {
+    if (state?.role !== page || connectionLost) return;
     event.preventDefault();
-    await change({ type: "role", role: null });
+    change({ type: "role", role: null });
   });
   for (const [id, action] of [
     ["room-start", { type: "start" }],
@@ -338,11 +339,6 @@ async function start() {
     ["tie-continue", { type: "resolve-tie", continue: true }],
     ["tie-finish", { type: "resolve-tie", continue: false }],
   ]) byId(id)?.addEventListener("click", () => change(action));
-  byId("room-reset")?.addEventListener("click", async () => {
-    if (!window.confirm("Chceš obnovit ukázku a odpojit její hráče?")) return;
-    await client.reset();
-    await refresh();
-  });
   byId("room-end")?.addEventListener("click", () => {
     if (state.stage === "preview" || window.confirm("Chceš ukončit probíhající hru?")) {
       change({ type: "end" });
@@ -352,12 +348,8 @@ async function start() {
     event.preventDefault();
     change({ type: "name", name: byId("player-name").value });
   });
-  if (client.demo) {
-    window.addEventListener("storage", (event) => {
-      if (event.key === storageKey) refresh();
-    });
-  }
-  window.setInterval(refresh, 1000);
+  refresh(true);
+  window.setInterval(() => refresh(), 1000);
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) refresh();
   });

@@ -3,15 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Výběr režimu – Herní stůl</title>
+  <title>Herní stůl</title>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="room-ui.js"></script>
 </head>
 <body class="home" data-room-page="choose">
   <main class="role-picker">
-    <h1>Vyber režim</h1>
-    <p id="room-details" class="room-status"></p>
+    <h1 id="entry-title">Herní stůl</h1>
+    <p id="room-details" class="room-status" role="status"></p>
     <p id="room-error" class="room-status" role="alert"></p>
+    <section class="panel lan-instructions" id="lan-instructions" aria-labelledby="lan-title">
+      <h2 id="lan-title">Hra na jedné Wi-Fi</h2>
+      <ol>
+        <li><a href="https://github.com/AdaWolfdog/Catan/archive/refs/heads/main.zip">Stáhni hru</a> a rozbal ZIP na hostitelském počítači. Potřebuješ Node.js 22 nebo novější.</li>
+        <li>V terminálu otevři rozbalenou složku a nech běžet příkaz <code>npm start</code>.</li>
+        <li>Na všech zařízeních na stejné Wi-Fi otevři stejnou síťovou adresu z terminálu, například <code>http://192.168.1.20:3000</code>.</li>
+        <li>Na jednom zařízení vyber <strong>Hostovat</strong> a na třech nebo čtyřech dalších <strong>Hrát</strong>. Po uložení jmen hostitel vygeneruje a schválí mapu. Pak se všem hráčům objeví kostky.</li>
+      </ol>
+    </section>
     <div class="role-options" id="room-choices" hidden>
       <a class="role-option" href="host.html">
         <strong>Hostovat</strong>
@@ -22,7 +31,7 @@
         <span>Vlastní karty a kostky</span>
       </a>
     </div>
-    <button class="room-reset" id="room-reset" type="button" hidden>Obnovit ukázku</button>
+    <button class="room-retry" id="room-retry" type="button" hidden>Zkusit znovu</button>
   </main>
 </body>
 </html>
