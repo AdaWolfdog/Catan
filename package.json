@@ -3,6 +3,10 @@
   "type": "module",
   "scripts": {
     "start": "node room-server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "build:web": "node web/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
   }
 }

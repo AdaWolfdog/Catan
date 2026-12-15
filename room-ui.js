@@ -9,8 +9,10 @@ const retryButton = byId("room-retry");
 const roomUrl = new URL("api/room", location.href);
 
 class RoomConnectionError extends Error {}
+class RoomInviteError extends Error {}
 
 let state;
+let hosted = false;
 let busy = false;
 let refreshing = false;
 let updateVersion = 0;
@@ -52,6 +54,9 @@ async function requestRoom(action) {
   }
 
   if (!response.ok) {
+    if (response.status === 403 && snapshot?.code === "ROOM_INVITE_REQUIRED") {
+      throw new RoomInviteError();
+    }
     if (action && response.status === 409 && typeof snapshot?.error === "string") {
       throw new Error(snapshot.error);
     }
@@ -63,17 +68,14 @@ async function requestRoom(action) {
       (snapshot.stage === "game" && !snapshot.game)) {
     throw new RoomConnectionError();
   }
+  hosted ||= snapshot.accessRole === "host" || snapshot.accessRole === "player";
   return snapshot;
 }
 
-function showConnectionError() {
-  connectionLost = true;
-  errorMessage.textContent = "Herní server není dostupný. Ověř připojení k Wi-Fi a použij stejnou síťovou adresu z terminálu jako hostitel.";
-  retryButton.hidden = false;
+function hideRoom() {
   if (page === "choose") {
     byId("entry-title").textContent = "Herní stůl";
     details.textContent = "";
-    byId("lan-instructions").hidden = false;
     byId("room-choices").hidden = true;
   } else if (page === "host") {
     byId("room-host").hidden = true;
@@ -85,6 +87,27 @@ function showConnectionError() {
     byId("player-turn").hidden = true;
     byId("player-status").hidden = true;
   }
+}
+
+function showInviteRequired(message = "") {
+  hosted = true;
+  state = undefined;
+  hideRoom();
+  byId("invite-required").hidden = false;
+  byId("lan-instructions")?.setAttribute("hidden", "");
+  if (leaveLink) leaveLink.hidden = true;
+  errorMessage.textContent = message;
+  retryButton.hidden = true;
+}
+
+function showConnectionError() {
+  connectionLost = true;
+  errorMessage.textContent = hosted
+    ? "K hernímu serveru se teď nelze připojit. Zkus to znovu za chvíli."
+    : "Herní server není dostupný. Ověř připojení k Wi-Fi a použij stejnou síťovou adresu z terminálu jako hostitel.";
+  retryButton.hidden = false;
+  hideRoom();
+  if (page === "choose") byId("lan-instructions").hidden = hosted;
 }
 
 function toggle(id, shown, enabled = true) {
@@ -100,6 +123,14 @@ function renderHost() {
   const tie = game?.phase === "tie";
   const finished = game?.phase === "finished";
   byId("room-host").hidden = false;
+  const invitation = state.invitation?.startsWith("/#join=")
+    ? new URL(state.invitation, location.origin).href : "";
+  byId("room-invitation").hidden = !invitation;
+  const linkField = byId("invitation-link");
+  if (linkField.value !== invitation) {
+    linkField.value = invitation;
+    byId("invitation-status").textContent = "";
+  }
   toggle("room-start", stage === "lobby", state.ready);
   toggle("regenerate-map", stage === "preview");
   toggle("approve-map", stage === "preview");
@@ -239,6 +270,7 @@ function pageForRole(role) {
 }
 
 function render() {
+  byId("invite-required").hidden = true;
   if (page === "choose") {
     if (state.role) {
       location.replace(pageForRole(state.role));
@@ -247,8 +279,13 @@ function render() {
     byId("entry-title").textContent = "Vyber režim";
     byId("lan-instructions").hidden = true;
     byId("room-choices").hidden = state.stage !== "lobby";
+    for (const link of document.querySelectorAll("[data-access-role]")) {
+      link.hidden = Boolean(state.accessRole && state.accessRole !== link.dataset.accessRole);
+    }
     details.textContent = state.stage !== "lobby"
       ? "Místa jsou uzamčená. Připojit se bude možné v předsálí."
+      : state.accessRole === "host" ? "Otevři hrací plochu a zkopíruj pozvánku pro hráče."
+      : state.accessRole === "player" ? "Otevři kartu hráče a zadej své jméno."
       : "Na jednom zařízení vyber Hostovat. Ostatní hráči otevřou stejnou adresu a vyberou Hrát.";
     return;
   }
@@ -273,12 +310,13 @@ async function change(action, feedback = errorMessage) {
     state = await requestRoom(round === undefined ? action : { round, ...action });
     return true;
   } catch (error) {
-    if (error instanceof RoomConnectionError) showConnectionError();
+    if (error instanceof RoomInviteError) showInviteRequired();
+    else if (error instanceof RoomConnectionError) showConnectionError();
     else feedback.textContent = error.message;
     return false;
   } finally {
     busy = false;
-    if (!connectionLost) render();
+    if (state && !connectionLost) render();
   }
 }
 
@@ -290,7 +328,8 @@ async function refresh(join = false) {
   try {
     let snapshot = await requestRoom();
     if (join && page === "player") playerUI ??= await import("./player.js");
-    if (join && page !== "choose" && snapshot.role !== page && snapshot.stage === "lobby") {
+    if (join && page !== "choose" && snapshot.role !== page && snapshot.stage === "lobby" &&
+        (!snapshot.accessRole || snapshot.accessRole === page)) {
       snapshot = await requestRoom({ type: "role", role: page });
     }
     if (busy || version !== updateVersion) return;
@@ -307,7 +346,8 @@ async function refresh(join = false) {
     }
   } catch (error) {
     if (busy || version !== updateVersion) return;
-    if (error instanceof RoomConnectionError) showConnectionError();
+    if (error instanceof RoomInviteError) showInviteRequired();
+    else if (error instanceof RoomConnectionError) showConnectionError();
     else {
       errorMessage.textContent = error.message;
       if (leaveLink) leaveLink.hidden = false;
@@ -318,12 +358,63 @@ async function refresh(join = false) {
   }
 }
 
-function start() {
+async function exchangeInvite() {
+  const match = /^#(host|join)=(.*)$/.exec(location.hash);
+  if (!match) return false;
+  const [, route, token] = match;
+  const role = route === "host" ? "host" : "player";
+  hosted = true;
+  history.replaceState(history.state, "", location.pathname + location.search);
+  byId("lan-instructions")?.setAttribute("hidden", "");
+  details.textContent = "Ověřuji pozvánku…";
+  try {
+    const key = decodeURIComponent(token);
+    if (!key) throw new RoomInviteError();
+    const response = await fetch(new URL("/api/access", roomUrl), {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key, role }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new RoomInviteError();
+    const access = await response.json();
+    if (access.role !== role) throw new RoomInviteError();
+    location.replace(pageForRole(role));
+  } catch (error) {
+    details.textContent = "";
+    showInviteRequired(error instanceof RoomInviteError || error instanceof URIError
+      ? "Pozvánku se nepodařilo ověřit."
+      : "Ověření se nepodařilo dokončit. Otevři odkaz z pozvánky znovu.");
+  }
+  return true;
+}
+
+async function start() {
   if (location.hostname.endsWith(".github.io")) {
-    if (page !== "choose") location.replace(pageForRole(null));
+    if (page !== "choose") {
+      location.replace(pageForRole(null));
+    } else {
+      byId("online-instructions").hidden = false;
+      byId("lan-instructions").hidden = true;
+    }
     return;
   }
 
+  if (await exchangeInvite()) return;
+
+  byId("copy-invitation")?.addEventListener("click", async () => {
+    const input = byId("invitation-link");
+    const status = byId("invitation-status");
+    try {
+      await navigator.clipboard.writeText(input.value);
+      status.textContent = "Odkaz byl zkopírován.";
+    } catch {
+      input.focus();
+      input.select();
+      status.textContent = "Odkaz je vybraný. Zkopíruj jej klávesovou zkratkou nebo v nabídce pro kopírování.";
+    }
+  });
   retryButton.addEventListener("click", () => refresh(!state));
   leaveLink?.addEventListener("click", (event) => {
     if (state?.role !== page || connectionLost) return;

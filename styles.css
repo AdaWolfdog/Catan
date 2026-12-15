@@ -959,3 +959,31 @@ ul {
 .score-breakdown li + li {
   margin-top: 0.35rem;
 }
+
+.invite-required {
+  margin-block: .75rem;
+}
+
+.invite-required p {
+  margin-block: .375rem 0;
+}
+
+.room-invitation {
+  display: grid;
+  min-width: 0;
+  gap: .375rem;
+  padding-block: .375rem;
+}
+
+.room-invitation label {
+  font-weight: 650;
+}
+
+.room-invitation input {
+  min-width: 0;
+  width: 100%;
+  padding: .5rem;
+  border: 1px solid var(--border);
+  border-radius: .375rem;
+  font: inherit;
+}

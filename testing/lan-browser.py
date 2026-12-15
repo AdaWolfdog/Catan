@@ -131,12 +131,13 @@ def run_static_and_failures(browser, url):
 
     page.route(pages_url + "**", pages_proxy)
     page.goto(pages_url)
-    page.locator("#lan-instructions").wait_for()
+    page.locator("#online-instructions").wait_for()
+    assert page.locator("#lan-instructions").is_hidden()
     assert page.locator("#room-choices").is_hidden()
     for path in ("host.html", "player.html"):
         page.goto(pages_url + path)
         page.wait_for_url(pages_url + "index.html")
-        page.locator("#lan-instructions").wait_for()
+        page.locator("#online-instructions").wait_for()
     assert not api_requests
     context.close()
 

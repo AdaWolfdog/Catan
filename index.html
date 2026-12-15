@@ -12,6 +12,15 @@
     <h1 id="entry-title">Herní stůl</h1>
     <p id="room-details" class="room-status" role="status"></p>
     <p id="room-error" class="room-status" role="alert"></p>
+    <section class="panel" id="online-instructions" hidden aria-labelledby="online-title">
+      <h2 id="online-title">Hra přes web</h2>
+      <p>Ke společné partii se připojíš odkazem z pozvánky, kterou ti pošle hostitel.</p>
+      <a href="https://herni-stul-lan-partie.comfortingpineapple16.chatgpt.site/">Otevřít webovou hru</a>
+    </section>
+    <section class="panel invite-required" id="invite-required" aria-labelledby="invite-title" hidden>
+      <h2 id="invite-title">Hra je na pozvánku</h2>
+      <p>Otevři celý odkaz z pozvánky. Pokud odkaz nefunguje, požádej hostitele o nový.</p>
+    </section>
     <section class="panel lan-instructions" id="lan-instructions" aria-labelledby="lan-title">
       <h2 id="lan-title">Hra na jedné Wi-Fi</h2>
       <ol>
@@ -22,11 +31,11 @@
       </ol>
     </section>
     <div class="role-options" id="room-choices" hidden>
-      <a class="role-option" href="host.html">
+      <a class="role-option" href="host.html" data-access-role="host">
         <strong>Hostovat</strong>
         <span>Společná hrací plocha</span>
       </a>
-      <a class="role-option" href="player.html">
+      <a class="role-option" href="player.html" data-access-role="player">
         <strong>Hrát</strong>
         <span>Vlastní karty a kostky</span>
       </a>
