@@ -4,6 +4,8 @@
 
 Hostitel otevře svůj odkaz a v herní ploše zkopíruje pozvánku pro tři nebo čtyři hráče. Pozvánka se otevře přímo v prohlížeči. Všechna zařízení sdílejí jednu herní místnost. [Webová hra](https://herni-stul-lan-partie.comfortingpineapple16.chatgpt.site/)
 
+Pokud se zobrazí vstupní obrazovka, lze na ní vložit celý odkaz z pozvánky nebo kód. Kód pro hráče lze zkopírovat v hostitelské ploše.
+
 ## Hra na jedné Wi-Fi
 
 1. Na hostitelském počítači otevři složku projektu a spusť `npm start` s Node.js 22 nebo novějším. Hra nemá žádné balíčky k instalaci.
@@ -21,4 +23,4 @@ Po obnovení stránky se zařízení vrátí do své role a rozehrané hry. Vypn
 
 ## Sestavení webové verze
 
-Po `npm ci` spusť `npm run build:web -- <ID projektu Sites>`. Sestavení vytvoří Worker v `dist/server/index.js` a manifest pro Sites. Nasazení používá databázovou vazbu `DB`, migraci `drizzle/0000_shared_room.sql` a tajné proměnné `HOST_KEY`, `PLAYER_KEY` a `SESSION_SECRET`.
+Po `npm ci` spusť `npm run build:web -- <ID projektu Sites>`. Sestavení vytvoří Worker v `dist/server/index.js` a manifest pro Sites. Nasazení používá databázovou vazbu `DB`, migrace ve složce `drizzle` a tajné proměnné `HOST_KEY`, `PLAYER_KEY` a `SESSION_SECRET`.

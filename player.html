@@ -2,6 +2,7 @@
 <html lang="cs">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hráč – Herní stůl</title>
   <link rel="stylesheet" href="styles.css">
@@ -17,7 +18,8 @@
     <p id="room-error" class="room-status" role="alert"></p>
     <section class="panel invite-required" id="invite-required" aria-labelledby="invite-title" hidden>
       <h2 id="invite-title">Hra je na pozvánku</h2>
-      <p>Otevři celý odkaz z pozvánky. Pokud odkaz nefunguje, požádej hostitele o nový.</p>
+      <p>Otevři odkaz z pozvánky nebo zadej kód na úvodní stránce.</p>
+      <a href="index.html">Zadat kód nebo odkaz</a>
     </section>
     <button class="room-retry" id="room-retry" type="button" hidden>Zkusit znovu</button>
     <p id="player-status" class="room-status" role="status"></p>

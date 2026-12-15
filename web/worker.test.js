@@ -1,15 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHmac, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { createWebGame } from "./worker.js";
 
 const origin = "https://game.example";
 const migration = readFileSync(new URL("../drizzle/0000_shared_room.sql", import.meta.url), "utf8");
+const ticketMigration = readFileSync(new URL("../drizzle/0001_host_access_ticket.sql", import.meta.url), "utf8");
 
 function testEnv(t) {
   const database = new DatabaseSync(":memory:");
   database.exec(migration);
+  database.exec(ticketMigration);
   t.after(() => database.close());
   return {
     HOST_KEY: "test-host-key",
@@ -53,6 +56,33 @@ async function invite(worker, env, role) {
   assert.match(cookie, /HttpOnly; SameSite=Lax; Secure/);
   return cookie.split(";")[0];
 }
+
+function makeHostTicket(secret, secondsToExpiry = 60) {
+  const expires = Math.floor(Date.now() / 1000) + secondsToExpiry;
+  const nonce = randomBytes(16).toString("hex");
+  const proof = createHmac("sha256", secret).update(`host-ticket.v1.${expires}.${nonce}`).digest("hex");
+  return `v1.${expires}.${nonce}.${proof}`;
+}
+
+test("the browser can redeem a valid URL ticket once and continue with its host cookie", async (t) => {
+  const env = testEnv(t);
+  const worker = createWebGame(new Map());
+  const ticket = makeHostTicket(env.HOST_KEY);
+  const body = { role: "host", ticket };
+  const redeem = async (value, cookie) => request(worker, env, "/api/access", { body: value, cookie });
+
+  assert.equal((await redeem({ role: "player", ticket })).status, 403);
+  assert.equal((await redeem({ role: "host", ticket: makeHostTicket(env.HOST_KEY, -1) })).status, 403);
+  assert.equal((await redeem({ role: "host", ticket: makeHostTicket("wrong-key") })).status, 403);
+
+  const results = await Promise.all([redeem(body), redeem(body)]);
+  assert.deepEqual(results.map(response => response.status).sort(), [200, 409]);
+  const cookie = results.find(response => response.ok).headers.get("set-cookie").split(";")[0];
+  assert.equal((await redeem(body, cookie)).status, 200);
+  const snapshot = await (await request(worker, env, "/api/room", { cookie })).json();
+  assert.equal(snapshot.accessRole, "host");
+  assert.equal((await redeem({ role: "host", key: env.HOST_KEY })).status, 200);
+});
 
 test("online requests require the correct invitation on the game origin", async (t) => {
   const env = testEnv(t);

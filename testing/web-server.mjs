@@ -7,6 +7,9 @@ import { createWebGame } from "../web/worker.js";
 const database = new DatabaseSync(process.env.TEST_DB_PATH ?? ":memory:");
 const migration = readFileSync(new URL("../drizzle/0000_shared_room.sql", import.meta.url), "utf8");
 if (!database.prepare("SELECT name FROM sqlite_master WHERE name = 'shared_room'").get()) database.exec(migration);
+if (!database.prepare("SELECT name FROM sqlite_master WHERE name = 'host_access_ticket'").get()) {
+  database.exec(readFileSync(new URL("../drizzle/0001_host_access_ticket.sql", import.meta.url), "utf8"));
+}
 
 const DB = {
   prepare(statement) {

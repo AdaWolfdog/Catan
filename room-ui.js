@@ -129,6 +129,7 @@ function renderHost() {
   const linkField = byId("invitation-link");
   if (linkField.value !== invitation) {
     linkField.value = invitation;
+    byId("invitation-code").value = invitation ? new URL(invitation).hash.slice(1) : "";
     byId("invitation-status").textContent = "";
   }
   toggle("room-start", stage === "lobby", state.ready);
@@ -358,36 +359,70 @@ async function refresh(join = false) {
   }
 }
 
-async function exchangeInvite() {
-  const match = /^#(host|join)=(.*)$/.exec(location.hash);
-  if (!match) return false;
+function codeAccess(code) {
+  const match = /^(host|join)=(.*)$/.exec(code);
+  if (!match) return null;
   const [, route, token] = match;
   const role = route === "host" ? "host" : "player";
-  hosted = true;
-  history.replaceState(history.state, "", location.pathname + location.search);
-  byId("lan-instructions")?.setAttribute("hidden", "");
+  try {
+    return { role, key: decodeURIComponent(token) };
+  } catch {
+    return { role, key: "" };
+  }
+}
+
+function urlAccess(url) {
+  if (url.searchParams.has("host_ticket")) {
+    return { role: "host", ticket: url.searchParams.get("host_ticket") };
+  }
+  return codeAccess(url.hash.slice(1));
+}
+
+function manualAccess(value) {
+  const text = value.trim();
+  const code = codeAccess(text.replace(/^#/, ""));
+  if (code) return code;
+  try {
+    const url = new URL(text);
+    return url.origin === location.origin && !url.username && !url.password ? urlAccess(url) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function exchangeInvite(credentials) {
+  const submit = byId("submit-invite");
+  showInviteRequired();
+  if (submit) submit.disabled = true;
   details.textContent = "Ověřuji pozvánku…";
   try {
-    const key = decodeURIComponent(token);
-    if (!key) throw new RoomInviteError();
+    if (!credentials?.key && !credentials?.ticket) {
+      showInviteRequired("Zadej úplný kód nebo odkaz z pozvánky.");
+      return;
+    }
     const response = await fetch(new URL("/api/access", roomUrl), {
       method: "POST",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key, role }),
-      signal: AbortSignal.timeout(5000),
+      body: JSON.stringify(credentials),
+      signal: AbortSignal.timeout?.(5000),
     });
-    if (!response.ok) throw new RoomInviteError();
+    if (response.status === 403 || response.status === 409) {
+      showInviteRequired(response.status === 409
+        ? "Pozvánku už nelze použít. Zadej nový odkaz nebo kód."
+        : "Pozvánka je neplatná nebo vypršela. Zkontroluj kód, případně požádej o nový.");
+      return;
+    }
+    if (!response.ok) throw new RoomConnectionError();
     const access = await response.json();
-    if (access.role !== role) throw new RoomInviteError();
-    location.replace(pageForRole(role));
-  } catch (error) {
+    if (access.role !== credentials.role) throw new RoomConnectionError();
+    location.replace(pageForRole(access.role));
+  } catch {
+    showInviteRequired("Ověření se nepodařilo dokončit. Zadej odkaz nebo kód znovu.");
+  } finally {
     details.textContent = "";
-    showInviteRequired(error instanceof RoomInviteError || error instanceof URIError
-      ? "Pozvánku se nepodařilo ověřit."
-      : "Ověření se nepodařilo dokončit. Otevři odkaz z pozvánky znovu.");
+    if (submit) submit.disabled = false;
   }
-  return true;
 }
 
 async function start() {
@@ -401,18 +436,38 @@ async function start() {
     return;
   }
 
-  if (await exchangeInvite()) return;
+  byId("invite-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (byId("submit-invite").disabled) return;
+    const input = byId("invite-value");
+    const credentials = manualAccess(input.value);
+    input.value = "";
+    exchangeInvite(credentials);
+  });
 
-  byId("copy-invitation")?.addEventListener("click", async () => {
-    const input = byId("invitation-link");
+  const entryUrl = new URL(location.href);
+  const credentials = urlAccess(entryUrl);
+  if (credentials) {
+    entryUrl.searchParams.delete("host_ticket");
+    if (codeAccess(entryUrl.hash.slice(1))) entryUrl.hash = "";
+    history.replaceState(history.state, "", entryUrl.pathname + entryUrl.search + entryUrl.hash);
+    await exchangeInvite(credentials);
+    return;
+  }
+
+  for (const [button, field] of [
+    ["copy-invitation", "invitation-link"],
+    ["copy-invitation-code", "invitation-code"],
+  ]) byId(button)?.addEventListener("click", async () => {
+    const input = byId(field);
     const status = byId("invitation-status");
     try {
       await navigator.clipboard.writeText(input.value);
-      status.textContent = "Odkaz byl zkopírován.";
+      status.textContent = field === "invitation-code" ? "Kód byl zkopírován." : "Odkaz byl zkopírován.";
     } catch {
       input.focus();
       input.select();
-      status.textContent = "Odkaz je vybraný. Zkopíruj jej klávesovou zkratkou nebo v nabídce pro kopírování.";
+      status.textContent = "Text je vybraný. Zkopíruj jej klávesovou zkratkou nebo v nabídce pro kopírování.";
     }
   });
   retryButton.addEventListener("click", () => refresh(!state));

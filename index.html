@@ -2,6 +2,7 @@
 <html lang="cs">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Herní stůl</title>
   <link rel="stylesheet" href="styles.css">
@@ -19,7 +20,12 @@
     </section>
     <section class="panel invite-required" id="invite-required" aria-labelledby="invite-title" hidden>
       <h2 id="invite-title">Hra je na pozvánku</h2>
-      <p>Otevři celý odkaz z pozvánky. Pokud odkaz nefunguje, požádej hostitele o nový.</p>
+      <p>Vlož celý odkaz z pozvánky nebo kód začínající <code>host=</code> či <code>join=</code>.</p>
+      <form class="invite-form" id="invite-form">
+        <label for="invite-value">Odkaz nebo kód z pozvánky</label>
+        <input id="invite-value" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button id="submit-invite" type="submit">Otevřít hru</button>
+      </form>
     </section>
     <section class="panel lan-instructions" id="lan-instructions" aria-labelledby="lan-title">
       <h2 id="lan-title">Hra na jedné Wi-Fi</h2>

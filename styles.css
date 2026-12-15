@@ -987,3 +987,23 @@ ul {
   border-radius: .375rem;
   font: inherit;
 }
+
+.invite-form {
+  display: grid;
+  gap: .375rem;
+  margin-top: .75rem;
+}
+
+.invite-form input, .invite-form button {
+  min-height: 2.5rem;
+  padding: .375rem .625rem;
+  border: 1px solid var(--border);
+  border-radius: .375rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.invite-form button {
+  justify-self: start;
+}

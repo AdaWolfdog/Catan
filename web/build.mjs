@@ -1,4 +1,4 @@
-import { copyFile, mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { loadAssets } from "./assets.mjs";
@@ -18,7 +18,10 @@ const manifest = {
   r2: null,
 };
 await writeFile(new URL(".openai/hosting.json", dist), JSON.stringify(manifest, null, 2) + "\n");
-await copyFile(new URL("drizzle/0000_shared_room.sql", root), new URL("server/drizzle/0000_shared_room.sql", dist));
+const migrations = await readdir(new URL("drizzle/", root));
+await Promise.all(migrations.filter(name => name.endsWith(".sql")).map(name => (
+  copyFile(new URL(`drizzle/${name}`, root), new URL(`server/drizzle/${name}`, dist))
+)));
 await build({
   bundle: true,
   format: "esm",

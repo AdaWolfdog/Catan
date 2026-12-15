@@ -3,6 +3,7 @@ import { applyRoomAction, createRoom, roomView } from "../room.js";
 const maxBodyBytes = 16 * 1024;
 const cookieName = "tabletop_web_device";
 const maxMutationAttempts = 8;
+const hostTicketLifetime = 7 * 24 * 60 * 60;
 const encoder = new TextEncoder();
 const roomRecord = "shared-game";
 
@@ -63,6 +64,27 @@ async function sessionFor(request, env) {
   return valid ? { role, id } : null;
 }
 
+async function validateHostTicket(ticket, env) {
+  const match = /^v1\.([0-9]{10})\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(ticket);
+  if (!match) throw inviteRequired();
+  const [, expires, nonce, proof] = match;
+  const now = Math.floor(Date.now() / 1000);
+  const until = Number(expires);
+  if (until <= now || until > now + hostTicketLifetime) throw inviteRequired();
+  const valid = await crypto.subtle.verify("HMAC", await signingKey(env.HOST_KEY), decodeHex(proof),
+    encoder.encode(`host-ticket.v1.${expires}.${nonce}`));
+  if (!valid) throw inviteRequired();
+  return { nonce, until };
+}
+
+async function consumeHostTicket(env, { nonce, until }) {
+  const result = await env.DB.prepare("INSERT OR IGNORE INTO host_access_ticket (nonce, expires_at) VALUES (?, ?)")
+    .bind(nonce, until).run();
+  if (result.meta.changes !== 1) {
+    throw new RequestError(409, "Tento hostitelský odkaz už byl použit. Zadej hostitelský kód.");
+  }
+}
+
 function requireSameOrigin(request) {
   if (request.headers.get("origin") !== new URL(request.url).origin) {
     throw new RequestError(403, "Použij adresu, na které je otevřená hra.");
@@ -107,19 +129,24 @@ async function readAction(request) {
 
 async function grantAccess(request, env, secureCookies) {
   requireSameOrigin(request);
-  const { key, role } = await readAction(request);
-  if (!["host", "player"].includes(role) || typeof key !== "string" || key.length > 128) {
-    throw inviteRequired();
+  const { key, role, ticket } = await readAction(request);
+  if (!["host", "player"].includes(role)) throw inviteRequired();
+  let hostTicket;
+  if (typeof ticket === "string" && role === "host") {
+    hostTicket = await validateHostTicket(ticket, env);
+  } else {
+    if (typeof key !== "string" || key.length > 128) throw inviteRequired();
+    const expected = role === "host" ? env.HOST_KEY : env.PLAYER_KEY;
+    const signedInput = await sign(env.SESSION_SECRET, key);
+    const verified = await crypto.subtle.verify("HMAC", await signingKey(env.SESSION_SECRET), signedInput, encoder.encode(expected));
+    if (!verified) throw inviteRequired();
   }
-  const expected = role === "host" ? env.HOST_KEY : env.PLAYER_KEY;
-  const signedInput = await sign(env.SESSION_SECRET, key);
-  const verified = await crypto.subtle.verify("HMAC", await signingKey(env.SESSION_SECRET), signedInput, encoder.encode(expected));
-  if (!verified) throw inviteRequired();
 
   const existing = await sessionFor(request, env);
   if (existing && existing.role !== role) {
     throw new RequestError(409, "Tento prohlížeč už má jinou roli. Pro druhou roli použij jiné zařízení nebo anonymní okno.");
   }
+  if (hostTicket && !existing) await consumeHostTicket(env, hostTicket);
   // The host credential owns one seat even if the host resumes in a new browser.
   const id = role === "host" ? "00000000-0000-4000-8000-000000000001" : existing?.id ?? crypto.randomUUID();
   const value = `${role}.${id}`;
